@@ -198,7 +198,13 @@
             <h2 class="text-sm font-bold" data-i18n="waiting_title">Hàng chờ</h2>
             <span id="waiting-count" class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">0</span>
           </div>
-          <span class="text-[11px] text-slate-500 dark:text-slate-400" data-i18n="waiting_hint">Ưu tiên ít trận & chờ lâu</span>
+          <div class="flex items-center gap-2">
+            <span class="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400" data-i18n="waiting_hint">Ưu tiên ít trận & chờ lâu</span>
+            <button id="shuffle-queue-btn" class="h-7 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-300 text-[11px] font-bold flex items-center gap-1 transition">
+              <i data-lucide="dices" class="w-3.5 h-3.5"></i>
+              <span data-i18n="shuffle_queue_btn">Xáo trộn</span>
+            </button>
+          </div>
         </div>
         <div id="waiting-list" class="flex flex-wrap gap-1.5"></div>
       </div>
@@ -237,17 +243,21 @@
           </select>
           <button type="submit" class="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shrink-0 transition" data-i18n="add_btn">Thêm</button>
         </form>
-        <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
-          <button id="open-bulk-btn" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <button id="open-bulk-btn" class="h-8 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 flex items-center gap-1.5 transition">
             <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
-            <span data-i18n="bulk_paste_btn">Dán danh sách nhanh (mặc định LV0)</span>
+            <span data-i18n="bulk_paste_btn">Nhập nhiều (LV0)</span>
           </button>
-          <div class="flex items-center gap-3 shrink-0">
-            <button id="reset-games-btn" class="text-xs font-semibold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 flex items-center gap-1">
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="shuffle-players-btn" class="h-8 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-300 flex items-center gap-1 transition">
+              <i data-lucide="dices" class="w-3.5 h-3.5"></i>
+              <span data-i18n="shuffle_queue_btn">Xáo trộn</span>
+            </button>
+            <button id="reset-games-btn" class="h-8 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1 transition">
               <i data-lucide="refresh-cw" class="w-3 h-3"></i>
               <span data-i18n="reset_games">Reset số trận</span>
             </button>
-            <button id="reset-players-btn" class="text-xs font-semibold text-rose-500 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 flex items-center gap-1">
+            <button id="reset-players-btn" class="h-8 px-2.5 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 flex items-center gap-1 transition">
               <i data-lucide="trash-2" class="w-3 h-3"></i>
               <span data-i18n="reset_players">Reset thành viên</span>
             </button>
@@ -331,6 +341,9 @@
     <div id="modal-panel" class="w-full sm:max-w-lg max-h-[88vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5"></div>
   </div>
 
+  <!-- Referee / Umpire Full-Screen Overlay -->
+  <div id="referee-root" class="fixed inset-0 z-[55] hidden flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-hidden"></div>
+
   <!-- Toast Container -->
   <div id="toast-root" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 pointer-events-none w-[92%] max-w-sm items-center"></div>
 
@@ -363,9 +376,11 @@
           add_player_title: 'Thêm thành viên',
           player_name_ph: 'Tên thành viên...',
           add_btn: 'Thêm',
-          bulk_paste_btn: 'Dán danh sách nhanh (mặc định LV0)',
+          bulk_paste_btn: 'Nhập nhiều (LV0)',
           reset_games: 'Reset số trận',
           reset_players: 'Reset thành viên',
+          shuffle_queue_btn: 'Xáo trộn',
+          toast_shuffled: 'Đã xáo trộn thứ tự hàng chờ!',
           search_ph: 'Tìm theo tên hoặc số...',
           pairs_title: 'Cặp cố định (Cùng đội)',
           pairs_desc: '2 thành viên đã pair sẽ luôn đứng chung một đội khi chia sân (ưu tiên giữ nguyên cả khi bật Tốt + Yếu).',
@@ -399,10 +414,11 @@
           close: 'Đóng',
           cancel: 'Hủy',
           save: 'Lưu',
-          bulk_title: 'Dán nhanh danh sách',
-          bulk_desc: 'Mỗi dòng 1 tên (có thể kèm số đầu dòng). Tất cả sẽ được mặc định là LV0.',
-          bulk_ph: 'Ví dụ:\nNguyễn Văn A\nTrần Thị B\nLê Minh C',
-          bulk_import_btn: 'Thêm tất cả',
+          bulk_title: 'Thêm nhanh theo số lượng',
+          bulk_desc: 'Nhập số lượng cần thêm. Tên tự động đặt là A, B, C... Z, AA, BB, CC... và mặc định là LV0.',
+          bulk_count_label: 'Số lượng thành viên:',
+          bulk_preview_label: 'Xem trước tên:',
+          bulk_import_btn: 'Tạo thành viên',
           share_title: 'Xuất, Copy & Chia sẻ',
           share_copy_text: 'Copy lịch sân (Zalo / LINE)',
           share_native: 'Chia sẻ nhanh',
@@ -457,6 +473,31 @@
           match_label: 'Trận',
           clear_history: 'Xóa lịch sử',
           export_history: '📋 Lịch sử trận',
+          referee_btn: 'Trọng tài',
+          ref_title: 'Trọng tài — Sân {n}',
+          ref_undo: 'Hoàn tác',
+          ref_swap: 'Đổi sân',
+          ref_let: 'Đánh lại (Let)',
+          ref_yellow: 'Thẻ vàng',
+          ref_red: 'Thẻ đỏ (+1)',
+          ref_reset_set: 'Reset hiệp',
+          ref_save_finish: 'Kết thúc & Lưu',
+          ref_minimize: 'Thu gọn',
+          ref_serving: 'GIAO',
+          ref_court_right: 'Ô Phải',
+          ref_court_left: 'Ô Trái',
+          ref_set_label: 'Hiệp',
+          ref_deuce: 'DEUCE',
+          ref_game_point: 'GAME POINT',
+          ref_match_point: 'MATCH POINT',
+          ref_winner: 'THẮNG',
+          ref_interval: 'NGHỈ GIỮA HIỆP (11Đ)',
+          ref_let_toast: 'LET — Đánh lại pha cầu',
+          ref_yellow_toast: 'Thẻ vàng cảnh cáo: {team}',
+          ref_red_toast: 'Thẻ đỏ (+1 điểm đối thủ): {team}',
+          ref_sound: 'Âm thanh',
+          ref_set_won: 'Kết thúc Hiệp {s}: {a}-{b}',
+          ref_match_won: 'Trận đấu kết thúc! {team} thắng',
         },
         ja: {
           app_title: 'バドミントンコート割',
@@ -479,9 +520,11 @@
           add_player_title: 'メンバー追加',
           player_name_ph: '名前を入力...',
           add_btn: '追加',
-          bulk_paste_btn: '一括貼り付け（初期LV0）',
+          bulk_paste_btn: '一括追加 (LV0)',
           reset_games: '試合数リセット',
           reset_players: 'メンバー全削除',
+          shuffle_queue_btn: 'シャッフル',
+          toast_shuffled: '待機順をシャッフルしました！',
           search_ph: '名前・番号で検索...',
           pairs_title: '固定ペア（同チーム）',
           pairs_desc: 'ペア設定した2人は常に同じチームで入ります（強＋弱モードでも維持）。',
@@ -515,10 +558,11 @@
           close: '閉じる',
           cancel: 'キャンセル',
           save: '保存',
-          bulk_title: 'メンバー一括貼り付け',
-          bulk_desc: '1行に1人入力してください。全員LV0で登録されます。',
-          bulk_ph: '例：\n佐藤 健太\n鈴木 花子\n田中 翔',
-          bulk_import_btn: 'まとめて追加',
+          bulk_title: '人数で一括追加',
+          bulk_desc: '追加する人数を入力してください。名前は A, B, C... Z, AA, BB, CC...（初期LV0）で自動作成されます。',
+          bulk_count_label: '追加人数：',
+          bulk_preview_label: '名前プレビュー：',
+          bulk_import_btn: 'メンバー作成',
           share_title: '出力・コピー・共有',
           share_copy_text: 'テキストをコピー (LINE等)',
           share_native: 'クイック共有',
@@ -573,6 +617,31 @@
           match_label: '試合',
           clear_history: '履歴クリア',
           export_history: '📋 試合履歴',
+          referee_btn: '審判',
+          ref_title: '審判 — コート {n}',
+          ref_undo: '戻す',
+          ref_swap: 'コート交代',
+          ref_let: 'レット',
+          ref_yellow: 'イエロー',
+          ref_red: 'レッド(+1)',
+          ref_reset_set: 'ゲームリセット',
+          ref_save_finish: '終了＆保存',
+          ref_minimize: '閉じる',
+          ref_serving: 'サーブ',
+          ref_court_right: '右サイド',
+          ref_court_left: '左サイド',
+          ref_set_label: 'ゲーム',
+          ref_deuce: 'デュース',
+          ref_game_point: 'ゲームポイント',
+          ref_match_point: 'マッチポイント',
+          ref_winner: '勝利',
+          ref_interval: 'インターバル (11点)',
+          ref_let_toast: 'レット — やり直し',
+          ref_yellow_toast: 'イエローカード警告: {team}',
+          ref_red_toast: 'レッドカード (相手+1点): {team}',
+          ref_sound: '効果音',
+          ref_set_won: '第{s}ゲーム終了: {a}-{b}',
+          ref_match_won: '試合終了！ {team} の勝利',
         },
         en: {
           app_title: 'Badminton Court Manager',
@@ -595,9 +664,11 @@
           add_player_title: 'Add Player',
           player_name_ph: 'Player name...',
           add_btn: 'Add',
-          bulk_paste_btn: 'Bulk paste list (default LV0)',
+          bulk_paste_btn: 'Bulk Add (LV0)',
           reset_games: 'Reset games',
           reset_players: 'Reset players',
+          shuffle_queue_btn: 'Shuffle Order',
+          toast_shuffled: 'Waiting order shuffled!',
           search_ph: 'Search name or #...',
           pairs_title: 'Fixed Pairs (Same Team)',
           pairs_desc: 'Paired players stay on the same side of the net (preserved even in Strong + Weak mode).',
@@ -631,10 +702,11 @@
           close: 'Close',
           cancel: 'Cancel',
           save: 'Save',
-          bulk_title: 'Bulk Paste Players',
-          bulk_desc: 'One name per line. Everyone defaults to LV0.',
-          bulk_ph: 'Example:\nAlex Nguyen\nJamie Lee\nSam Tran',
-          bulk_import_btn: 'Import All',
+          bulk_title: 'Bulk Add by Count',
+          bulk_desc: 'Enter how many players to add. Names auto-generate as A, B, C... Z, AA, BB, CC... (default LV0).',
+          bulk_count_label: 'Number of players:',
+          bulk_preview_label: 'Name preview:',
+          bulk_import_btn: 'Create Players',
           share_title: 'Export, Copy & Share',
           share_copy_text: 'Copy Court Lineup',
           share_native: 'Quick Share',
@@ -689,6 +761,31 @@
           match_label: 'Match',
           clear_history: 'Clear history',
           export_history: '📋 Match History',
+          referee_btn: 'Umpire',
+          ref_title: 'Umpire — Court {n}',
+          ref_undo: 'Undo',
+          ref_swap: 'Swap Sides',
+          ref_let: 'Let',
+          ref_yellow: 'Yellow Card',
+          ref_red: 'Red Card (+1)',
+          ref_reset_set: 'Reset Game',
+          ref_save_finish: 'Finish & Save',
+          ref_minimize: 'Minimize',
+          ref_serving: 'SERVE',
+          ref_court_right: 'Right Box',
+          ref_court_left: 'Left Box',
+          ref_set_label: 'Game',
+          ref_deuce: 'DEUCE',
+          ref_game_point: 'GAME POINT',
+          ref_match_point: 'MATCH POINT',
+          ref_winner: 'WIN',
+          ref_interval: 'INTERVAL (11 PTS)',
+          ref_let_toast: 'LET — Replay rally',
+          ref_yellow_toast: 'Yellow card warning: {team}',
+          ref_red_toast: 'Red card (+1 opp pt): {team}',
+          ref_sound: 'Sound',
+          ref_set_won: 'Game {s} finished: {a}-{b}',
+          ref_match_won: 'Match over! {team} wins',
         }
       };
 
@@ -1407,6 +1504,7 @@
         court.timerRunning = false;
         court.timerAccum = 0;
         court.timerStartedAt = null;
+        court.refState = null;
         saveState();
         closeModal();
         renderAll();
@@ -1650,13 +1748,18 @@
               </div>
 
               <!-- Court Footer Actions -->
-              <div class="px-3 py-2 flex items-center gap-2 bg-slate-50/70 dark:bg-slate-900/70 border-t border-slate-100 dark:border-slate-800">
+              <div class="px-2.5 py-2 flex items-center gap-1.5 bg-slate-50/70 dark:bg-slate-900/70 border-t border-slate-100 dark:border-slate-800">
                 <button data-action="fill-court" data-court="${c.id}"
-                  class="flex-1 h-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                  class="flex-1 h-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition truncate px-1.5">
                   ${t('fill_court')}
                 </button>
+                <button data-action="open-referee" data-court="${c.id}"
+                  class="h-8 px-2.5 rounded-lg bg-amber-100 dark:bg-amber-900/40 border border-amber-200 dark:border-amber-800/70 text-[11px] sm:text-xs font-bold text-amber-800 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-900/60 transition flex items-center gap-1 shrink-0">
+                  <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
+                  <span>${c.refState && (c.refState.scoreA > 0 || c.refState.scoreB > 0 || (c.refState.completedSets && c.refState.completedSets.length)) ? `${c.refState.scoreA}-${c.refState.scoreB}` : t('referee_btn')}</span>
+                </button>
                 <button data-action="finish-court" data-court="${c.id}"
-                  class="flex-1 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                  class="flex-1 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-bold transition truncate px-1.5">
                   ${t('finish_match')}
                 </button>
               </div>
@@ -1885,6 +1988,337 @@
         if (window.lucide) lucide.createIcons();
       }
 
+      // ---------- Referee / Umpire Scoreboard ----------
+      let activeRefereeCourtId = null;
+      let refSoundEnabled = true;
+
+      function playRefBeep(freq = 660, duration = 0.08, type = 'sine') {
+        if (!refSoundEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + duration);
+        } catch (e) {}
+      }
+
+      function ensureRefState(court) {
+        if (!court.refState) {
+          court.refState = {
+            targetPts: 21,
+            bestOf: 1, // 1 or 3
+            scoreA: 0,
+            scoreB: 0,
+            setsA: 0,
+            setsB: 0,
+            completedSets: [], // [{ a, b }]
+            serving: 'A', // 'A' | 'B'
+            swapped: false,
+            cardsA: { y: 0, r: 0 },
+            cardsB: { y: 0, r: 0 },
+            undoStack: [],
+            intervalShown: false,
+            matchOver: false,
+            winner: null,
+          };
+        }
+        return court.refState;
+      }
+
+      function isSetWon(a, b, targetPts) {
+        const cap = targetPts === 21 ? 30 : (targetPts === 15 ? 21 : 15);
+        if (a >= cap && a > b) return 'A';
+        if (b >= cap && b > a) return 'B';
+        if (a >= targetPts && a - b >= 2) return 'A';
+        if (b >= targetPts && b - a >= 2) return 'B';
+        return null;
+      }
+
+      function getPointBadge(rs) {
+        if (rs.matchOver) return { text: t('ref_winner') + (rs.winner === 'A' ? ` (${t('team_a')})` : ` (${t('team_b')})`), cls: 'bg-emerald-600 text-white' };
+        const setsNeeded = rs.bestOf === 3 ? 2 : 1;
+        const aOneAway = isSetWon(rs.scoreA + 1, rs.scoreB, rs.targetPts) === 'A';
+        const bOneAway = isSetWon(rs.scoreB + 1, rs.scoreA, rs.targetPts) === 'B';
+        if ((aOneAway && rs.setsA + 1 >= setsNeeded) || (bOneAway && rs.setsB + 1 >= setsNeeded)) {
+          return { text: t('ref_match_point'), cls: 'bg-rose-600 text-white animate-pulse' };
+        }
+        if (aOneAway || bOneAway) {
+          return { text: t('ref_game_point'), cls: 'bg-amber-500 text-white' };
+        }
+        if (rs.scoreA >= rs.targetPts - 1 && rs.scoreB >= rs.targetPts - 1 && rs.scoreA === rs.scoreB) {
+          return { text: t('ref_deuce'), cls: 'bg-indigo-600 text-white' };
+        }
+        return null;
+      }
+
+      function refScorePoint(courtId, side) {
+        const court = state.courts.find(c => c.id === courtId);
+        if (!court) return;
+        const rs = ensureRefState(court);
+        if (rs.matchOver) return;
+
+        // Snapshot for Undo
+        rs.undoStack.push(JSON.stringify({
+          scoreA: rs.scoreA, scoreB: rs.scoreB,
+          setsA: rs.setsA, setsB: rs.setsB,
+          completedSets: rs.completedSets,
+          serving: rs.serving,
+          intervalShown: rs.intervalShown,
+          matchOver: rs.matchOver,
+          winner: rs.winner,
+          cardsA: rs.cardsA, cardsB: rs.cardsB,
+        }));
+        if (rs.undoStack.length > 40) rs.undoStack.shift();
+
+        if (side === 'A') rs.scoreA += 1;
+        else rs.scoreB += 1;
+        rs.serving = side;
+
+        // Start timer automatically on first point if stopped
+        if (!court.timerRunning) {
+          court.timerRunning = true;
+          court.timerStartedAt = Date.now();
+        }
+
+        const setWinner = isSetWon(rs.scoreA, rs.scoreB, rs.targetPts);
+        if (setWinner) {
+          const sa = rs.scoreA, sb = rs.scoreB;
+          rs.completedSets.push({ a: sa, b: sb });
+          if (setWinner === 'A') rs.setsA += 1;
+          else rs.setsB += 1;
+          const setsNeeded = rs.bestOf === 3 ? 2 : 1;
+          const setNum = rs.completedSets.length;
+          if (rs.setsA >= setsNeeded || rs.setsB >= setsNeeded) {
+            rs.matchOver = true;
+            rs.winner = setWinner;
+            court.timerAccum += court.timerRunning ? (Date.now() - (court.timerStartedAt || Date.now())) : 0;
+            court.timerRunning = false;
+            court.timerStartedAt = null;
+            playRefBeep(880, 0.25, 'triangle');
+            showToast(t('ref_match_won', { team: setWinner === 'A' ? t('team_a') : t('team_b') }));
+          } else {
+            playRefBeep(780, 0.18, 'triangle');
+            showToast(t('ref_set_won', { s: setNum, a: sa, b: sb }));
+            rs.scoreA = 0;
+            rs.scoreB = 0;
+            rs.intervalShown = false;
+            rs.swapped = !rs.swapped;
+          }
+        } else {
+          // 11-point interval alert for 21-point games
+          if (rs.targetPts === 21 && !rs.intervalShown && Math.max(rs.scoreA, rs.scoreB) === 11) {
+            rs.intervalShown = true;
+            showToast(t('ref_interval'), 'info');
+            playRefBeep(520, 0.18, 'sine');
+          } else {
+            playRefBeep(side === 'A' ? 680 : 600, 0.07, 'sine');
+          }
+        }
+        saveState();
+        renderReferee();
+      }
+
+      function refSubtractPoint(courtId, side) {
+        const court = state.courts.find(c => c.id === courtId);
+        if (!court) return;
+        const rs = ensureRefState(court);
+        if (side === 'A' && rs.scoreA > 0) rs.scoreA -= 1;
+        else if (side === 'B' && rs.scoreB > 0) rs.scoreB -= 1;
+        else return;
+        rs.matchOver = false;
+        rs.winner = null;
+        saveState();
+        renderReferee();
+      }
+
+      function refUndo(courtId) {
+        const court = state.courts.find(c => c.id === courtId);
+        if (!court || !court.refState || !court.refState.undoStack.length) return;
+        const prev = JSON.parse(court.refState.undoStack.pop());
+        Object.assign(court.refState, prev);
+        saveState();
+        renderReferee();
+      }
+
+      function refFinishAndSave(courtId) {
+        const court = state.courts.find(c => c.id === courtId);
+        if (!court) return;
+        const rs = ensureRefState(court);
+        let finalA = rs.scoreA, finalB = rs.scoreB;
+        if (rs.bestOf === 3 && rs.completedSets.length > 0) {
+          finalA = rs.setsA;
+          finalB = rs.setsB;
+        }
+        const setSummary = rs.completedSets.map(s => `${s.a}-${s.b}`).join(', ');
+        const playedIds = court.slots.filter(Boolean);
+        if (playedIds.length > 0) {
+          const { teamA, teamB } = getCourtTeamsText(court);
+          const duration = formatTimer(getCourtElapsedMs(court));
+          if (!Array.isArray(court.history)) court.history = [];
+          court.history.push({
+            id: 'h_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+            num: court.history.length + 1,
+            teamA: setSummary ? `${teamA} (${setSummary})` : teamA,
+            teamB,
+            scoreA: finalA,
+            scoreB: finalB,
+            skipped: false,
+            duration,
+          });
+          playedIds.forEach(pid => {
+            const p = getPlayer(pid);
+            if (p) {
+              p.games += 1;
+              p.waitSeq = state.seqCounter++;
+            }
+          });
+        }
+        court.slots = Array(court.format === 'singles' ? 2 : 4).fill(null);
+        court.timerRunning = false;
+        court.timerAccum = 0;
+        court.timerStartedAt = null;
+        court.refState = null;
+        closeReferee();
+        saveState();
+        renderAll();
+        showToast(t('toast_match_finished'));
+      }
+
+      function openReferee(courtId) {
+        const court = state.courts.find(c => c.id === courtId);
+        if (!court) return;
+        ensureRefState(court);
+        activeRefereeCourtId = courtId;
+        const root = document.getElementById('referee-root');
+        root.classList.remove('hidden');
+        root.classList.add('flex');
+        renderReferee();
+      }
+
+      function closeReferee() {
+        activeRefereeCourtId = null;
+        const root = document.getElementById('referee-root');
+        root.classList.add('hidden');
+        root.classList.remove('flex');
+        renderCourts();
+      }
+
+      function renderReferee() {
+        const root = document.getElementById('referee-root');
+        if (!activeRefereeCourtId || root.classList.contains('hidden')) return;
+        const court = state.courts.find(c => c.id === activeRefereeCourtId);
+        if (!court) return;
+        const rs = ensureRefState(court);
+        const { teamA, teamB } = getCourtTeamsText(court);
+        const badge = getPointBadge(rs);
+        const elapsed = formatTimer(getCourtElapsedMs(court));
+        const serverScore = rs.serving === 'A' ? rs.scoreA : rs.scoreB;
+        const serviceBox = (serverScore % 2 === 0) ? t('ref_court_right') : t('ref_court_left');
+
+        const leftSide = rs.swapped ? 'B' : 'A';
+        const rightSide = rs.swapped ? 'A' : 'B';
+
+        const renderPanel = (side) => {
+          const isA = side === 'A';
+          const score = isA ? rs.scoreA : rs.scoreB;
+          const sets = isA ? rs.setsA : rs.setsB;
+          const teamName = isA ? teamA : teamB;
+          const teamLabel = isA ? t('team_a') : t('team_b');
+          const isServing = rs.serving === side && !rs.matchOver;
+          const cards = isA ? rs.cardsA : rs.cardsB;
+          const accentBg = isA
+            ? 'bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800'
+            : 'bg-sky-600 hover:bg-sky-700 active:bg-sky-800';
+          return `
+            <div class="flex flex-col gap-2 min-h-0 flex-1">
+              <button data-ref-act="score" data-side="${side}"
+                class="${accentBg} text-white rounded-3xl p-3 sm:p-5 flex-1 flex flex-col items-center justify-between shadow-lg transition active:scale-[0.985] relative overflow-hidden">
+                <div class="w-full flex items-center justify-between gap-2 text-xs font-bold">
+                  <span class="px-2 py-0.5 rounded-lg bg-white/20 uppercase tracking-wider">${teamLabel}</span>
+                  <div class="flex items-center gap-1">
+                    ${cards.y > 0 ? `<span class="px-1.5 py-0.5 rounded bg-yellow-400 text-slate-900 text-[10px] font-black">${cards.y}</span>` : ''}
+                    ${cards.r > 0 ? `<span class="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[10px] font-black">${cards.r}</span>` : ''}
+                    ${rs.bestOf === 3 ? `<span class="px-2 py-0.5 rounded-lg bg-white/25 tabular-nums">${sets}</span>` : ''}
+                  </div>
+                </div>
+                <div class="text-6xl sm:text-8xl font-black tracking-tight tabular-nums leading-none my-2">${score}</div>
+                <div class="w-full space-y-1.5">
+                  <div class="text-xs sm:text-sm font-bold truncate opacity-95 px-1">${escapeHtml(teamName)}</div>
+                  <div class="h-6 flex items-center justify-center">
+                    ${isServing ? `
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-slate-900 text-[11px] font-extrabold shadow-sm">
+                        🏸 ${t('ref_serving')} · ${serviceBox}
+                      </span>
+                    ` : ''}
+                  </div>
+                </div>
+              </button>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button data-ref-act="sub" data-side="${side}" class="h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200">−1</button>
+                <button data-ref-act="card-y" data-side="${side}" class="h-9 rounded-xl bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-300 text-[11px] font-bold truncate px-1">${t('ref_yellow')}</button>
+                <button data-ref-act="card-r" data-side="${side}" class="h-9 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 text-[11px] font-bold truncate px-1">${t('ref_red')}</button>
+              </div>
+            </div>
+          `;
+        };
+
+        root.innerHTML = `
+          <!-- Top Bar -->
+          <div class="px-3 sm:px-5 h-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <button data-ref-act="close" class="h-9 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold shrink-0">${t('ref_minimize')}</button>
+              <span class="text-sm font-extrabold truncate">${t('ref_title', { n: court.id })}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button data-ref-act="timer" class="h-9 px-2.5 rounded-xl text-xs font-bold tabular-nums flex items-center gap-1 ${court.timerRunning ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800'}">
+                <span class="w-1.5 h-1.5 rounded-full ${court.timerRunning ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}"></span>
+                <span id="ref-timer-display">${elapsed}</span>
+              </button>
+              <button data-ref-act="sound" class="h-9 w-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm flex items-center justify-center" title="${t('ref_sound')}">${refSoundEnabled ? '🔊' : '🔇'}</button>
+            </div>
+          </div>
+
+          <!-- Rules & Status Strip -->
+          <div class="px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 bg-slate-100/80 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 shrink-0">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold">
+              <button data-ref-act="toggle-bo" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">BO${rs.bestOf}</button>
+              <button data-ref-act="toggle-pts" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">${rs.targetPts} pts</button>
+              <button data-ref-act="toggle-serve" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">🏸 ${rs.serving === 'A' ? t('team_a') : t('team_b')}</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${rs.completedSets.map((s, idx) => `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 tabular-nums">${t('ref_set_label')} ${idx + 1}: ${s.a}-${s.b}</span>`).join('')}
+              ${badge ? `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${badge.cls}">${badge.text}</span>` : ''}
+            </div>
+          </div>
+
+          <!-- Scoreboard Panels -->
+          <div class="flex-1 min-h-0 p-3 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5 max-w-5xl w-full mx-auto">
+            ${renderPanel(leftSide)}
+            ${renderPanel(rightSide)}
+          </div>
+
+          <!-- Bottom Referee Controls -->
+          <div class="px-3 sm:px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0 safe-pb">
+            <div class="max-w-5xl mx-auto grid grid-cols-4 sm:grid-cols-5 gap-2">
+              <button data-ref-act="undo" class="h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center gap-1">↶ ${t('ref_undo')}</button>
+              <button data-ref-act="swap" class="h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center gap-1">⇄ ${t('ref_swap')}</button>
+              <button data-ref-act="let" class="h-10 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-xs font-bold">${t('ref_let')}</button>
+              <button data-ref-act="reset-set" class="hidden sm:flex h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold items-center justify-center">${t('ref_reset_set')}</button>
+              <button data-ref-act="save-finish" class="h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">${t('ref_save_finish')}</button>
+            </div>
+          </div>
+        `;
+      }
+
       // ---------- Modals ----------
       function openModal(html) {
         document.getElementById('modal-panel').innerHTML = html;
@@ -1946,28 +2380,80 @@
         `);
       }
 
+      function generateAutoName(idx) {
+        const letter = String.fromCharCode(65 + (idx % 26));
+        const repeats = Math.floor(idx / 26) + 1;
+        return letter.repeat(repeats);
+      }
+
+      function updateBulkPreview() {
+        const previewEl = document.getElementById('bulk-preview');
+        const countEl = document.getElementById('bulk-count-input');
+        if (!previewEl || !countEl) return;
+        const maxCanAdd = Math.max(0, MAX_PLAYERS - state.players.length);
+        const count = Math.min(maxCanAdd, Math.max(0, Number(countEl.value) || 0));
+        if (count === 0) {
+          previewEl.textContent = '-';
+          return;
+        }
+        const startIdx = state.players.length;
+        const names = [];
+        for (let i = 0; i < Math.min(count, 10); i++) {
+          names.push(generateAutoName(startIdx + i));
+        }
+        if (count > 10) {
+          names.push('...', generateAutoName(startIdx + count - 1));
+        }
+        previewEl.textContent = names.join(', ');
+      }
+
       function openBulkModal() {
+        const remaining = Math.max(0, MAX_PLAYERS - state.players.length);
+        const defaultCount = Math.min(remaining, 8);
         openModal(`
-          <div class="space-y-3">
+          <div class="space-y-4">
             <div class="flex items-center justify-between">
               <h3 class="text-base font-bold">${t('bulk_title')}</h3>
               <button data-close-modal class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">✕</button>
             </div>
             <p class="text-xs text-slate-500 dark:text-slate-400">${t('bulk_desc')}</p>
-            <div class="flex items-center gap-2 text-xs">
+
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-600 dark:text-slate-300">${t('bulk_count_label')}</span>
+                <span class="text-slate-400 tabular-nums">${state.players.length} / ${MAX_PLAYERS}</span>
+              </div>
+              <input id="bulk-count-input" type="number" min="1" max="${remaining || 1}" inputmode="numeric" value="${defaultCount}"
+                class="w-full h-12 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl font-extrabold text-center outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums" />
+              <div class="flex flex-wrap gap-1.5">
+                ${[4, 8, 12, 16, 20, 30].map(n => `
+                  <button type="button" data-bulk-preset="${n}" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-xs font-bold tabular-nums transition">+${n}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 text-xs">
               <span class="font-semibold text-slate-500">${t('bulk_gender_label')}</span>
-              <select id="bulk-gender-select" class="h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold outline-none">
+              <select id="bulk-gender-select" class="h-9 px-3 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold outline-none">
                 <option value="M">♂ ${t('gender_m')}</option>
                 <option value="F">♀ ${t('gender_f')}</option>
               </select>
             </div>
-            <textarea id="bulk-textarea" rows="7" class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-emerald-500" placeholder="${escapeHtml(t('bulk_ph'))}"></textarea>
+
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs">
+              <span class="font-semibold text-slate-500">${t('bulk_preview_label')} </span>
+              <span id="bulk-preview" class="font-bold text-emerald-700 dark:text-emerald-400"></span>
+            </div>
+
             <div class="flex justify-end gap-2">
               <button data-close-modal class="h-10 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">${t('cancel')}</button>
               <button id="bulk-submit-btn" class="h-10 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">${t('bulk_import_btn')}</button>
             </div>
           </div>
         `);
+        const countInput = document.getElementById('bulk-count-input');
+        if (countInput) countInput.addEventListener('input', updateBulkPreview);
+        updateBulkPreview();
       }
 
       function openEditPlayerModal(pid) {
@@ -2181,6 +2667,55 @@
       document.addEventListener('click', (e) => {
         const target = e.target;
 
+        // Referee overlay actions
+        const refEl = target.closest('[data-ref-act]');
+        if (refEl && activeRefereeCourtId) {
+          const act = refEl.dataset.refAct;
+          const side = refEl.dataset.side;
+          const c = state.courts.find(x => x.id === activeRefereeCourtId);
+          if (!c) return;
+          const rs = ensureRefState(c);
+          if (act === 'close') return closeReferee();
+          if (act === 'score') return refScorePoint(c.id, side);
+          if (act === 'sub') return refSubtractPoint(c.id, side);
+          if (act === 'undo') return refUndo(c.id);
+          if (act === 'swap') { rs.swapped = !rs.swapped; saveState(); renderReferee(); return; }
+          if (act === 'toggle-serve') { rs.serving = rs.serving === 'A' ? 'B' : 'A'; saveState(); renderReferee(); return; }
+          if (act === 'toggle-bo') { rs.bestOf = rs.bestOf === 1 ? 3 : 1; saveState(); renderReferee(); return; }
+          if (act === 'toggle-pts') {
+            rs.targetPts = rs.targetPts === 21 ? 15 : (rs.targetPts === 15 ? 11 : 21);
+            saveState(); renderReferee(); return;
+          }
+          if (act === 'sound') { refSoundEnabled = !refSoundEnabled; renderReferee(); return; }
+          if (act === 'timer') {
+            if (c.timerRunning) {
+              c.timerAccum += Date.now() - (c.timerStartedAt || Date.now());
+              c.timerRunning = false; c.timerStartedAt = null;
+            } else {
+              c.timerRunning = true; c.timerStartedAt = Date.now();
+            }
+            saveState(); renderReferee(); return;
+          }
+          if (act === 'let') { playRefBeep(440, 0.14, 'sine'); showToast(t('ref_let_toast'), 'info'); return; }
+          if (act === 'card-y') {
+            if (side === 'A') rs.cardsA.y += 1; else rs.cardsB.y += 1;
+            showToast(t('ref_yellow_toast', { team: side === 'A' ? t('team_a') : t('team_b') }), 'info');
+            saveState(); renderReferee(); return;
+          }
+          if (act === 'card-r') {
+            if (side === 'A') rs.cardsA.r += 1; else rs.cardsB.r += 1;
+            showToast(t('ref_red_toast', { team: side === 'A' ? t('team_a') : t('team_b') }), 'error');
+            refScorePoint(c.id, side === 'A' ? 'B' : 'A');
+            return;
+          }
+          if (act === 'reset-set') {
+            rs.scoreA = 0; rs.scoreB = 0; rs.intervalShown = false; rs.matchOver = false; rs.winner = null;
+            saveState(); renderReferee(); return;
+          }
+          if (act === 'save-finish') return refFinishAndSave(c.id);
+          return;
+        }
+
         // Close modal on backdrop or close button
         if (target.id === 'modal-root' || target.closest('[data-close-modal]')) {
           closeModal();
@@ -2266,6 +2801,7 @@
             return;
           }
           if (act === 'fill-court') return fillSingleCourt(courtId);
+          if (act === 'open-referee') return openReferee(courtId);
           if (act === 'finish-court') return finishCourtMatch(courtId);
           if (act === 'toggle-gender') {
             const p = getPlayer(pid);
@@ -2404,24 +2940,35 @@
           }
         }
 
+        // Bulk preset buttons
+        const presetBtn = target.closest('[data-bulk-preset]');
+        if (presetBtn) {
+          const countEl = document.getElementById('bulk-count-input');
+          if (countEl) {
+            const maxCanAdd = Math.max(0, MAX_PLAYERS - state.players.length);
+            countEl.value = Math.min(maxCanAdd, Number(presetBtn.dataset.bulkPreset) || 0);
+            updateBulkPreview();
+          }
+          return;
+        }
+
         // Static buttons inside modals
         if (target.id === 'bulk-submit-btn') {
-          const raw = document.getElementById('bulk-textarea').value;
+          const countEl = document.getElementById('bulk-count-input');
           const defaultGender = document.getElementById('bulk-gender-select')?.value === 'F' ? 'F' : 'M';
-          const lines = raw.split(/\r?\n/)
-            .map(l => l.replace(/^\s*(\d+[\.\)\-:\s]+|[-•*]\s+)/, '').trim())
-            .filter(Boolean);
+          const requested = Math.max(0, Number(countEl?.value) || 0);
           let added = 0;
-          for (const name of lines) {
+          for (let i = 0; i < requested; i++) {
             if (state.players.length >= MAX_PLAYERS) {
               showToast(t('toast_max_players'), 'error');
               break;
             }
+            const name = generateAutoName(state.players.length);
             state.players.push({
-              id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              id: 'p_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
               num: state.nextPlayerNum++,
-              name: name.slice(0, 28),
-              level: 0, // Default LV0 as requested
+              name,
+              level: 0,
               gender: defaultGender,
               games: 0,
               waitSeq: state.seqCounter++,
@@ -2572,6 +3119,23 @@
         `);
       });
 
+      function shuffleQueueOrder() {
+        if (state.players.length < 2) return;
+        const seqs = state.players.map((_, idx) => idx + 1);
+        for (let i = seqs.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [seqs[i], seqs[j]] = [seqs[j], seqs[i]];
+        }
+        state.players.forEach((p, idx) => { p.waitSeq = seqs[idx]; });
+        state.seqCounter = state.players.length + 1;
+        saveState();
+        renderAll();
+        showToast(t('toast_shuffled'));
+      }
+
+      document.getElementById('shuffle-queue-btn').addEventListener('click', shuffleQueueOrder);
+      document.getElementById('shuffle-players-btn').addEventListener('click', shuffleQueueOrder);
+
       document.getElementById('reset-games-btn').addEventListener('click', () => {
         state.players.forEach(p => { p.games = 0; });
         state.round = 0;
@@ -2609,8 +3173,13 @@
         for (let i = 0; i < state.courtCount; i++) {
           const c = state.courts[i];
           if (c.timerRunning) {
+            const txt = formatTimer(getCourtElapsedMs(c));
             const el = document.querySelector(`[data-timer-court="${c.id}"]`);
-            if (el) el.textContent = formatTimer(getCourtElapsedMs(c));
+            if (el) el.textContent = txt;
+            if (activeRefereeCourtId === c.id) {
+              const refEl = document.getElementById('ref-timer-display');
+              if (refEl) refEl.textContent = txt;
+            }
           }
         }
       }, 1000);
@@ -2619,5 +3188,5 @@
       renderAll();
     })();
   </script>
-</body>
+</body> 
 </html>
