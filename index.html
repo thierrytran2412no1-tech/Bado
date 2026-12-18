@@ -2313,45 +2313,85 @@
         const leftSide = rs.swapped ? 'B' : 'A';
         const rightSide = rs.swapped ? 'A' : 'B';
 
-        const renderPanel = (side) => {
+        const serverScoreNum = rs.serving === 'A' ? rs.scoreA : rs.scoreB;
+        const activeBoxIdx = (serverScoreNum % 2 === 0) ? 0 : 1; // 0 = Right/Even, 1 = Left/Odd
+
+        const renderPanel = (side, isLeftOnScreen) => {
           const isA = side === 'A';
           const score = isA ? rs.scoreA : rs.scoreB;
           const sets = isA ? rs.setsA : rs.setsB;
-          const teamName = isA ? teamA : teamB;
           const teamLabel = isA ? t('team_a') : t('team_b');
-          const isServing = rs.serving === side && !rs.matchOver;
-          const isReceiving = rs.serving !== side && !rs.matchOver;
+          const posArr = isA ? rs.posA : rs.posB;
+          const isServingTeam = rs.serving === side && !rs.matchOver;
+          const isReceivingTeam = rs.serving !== side && !rs.matchOver;
+          const isSingles = court.format === 'singles';
           const cards = isA ? rs.cardsA : rs.cardsB;
           const accentBg = isA
             ? 'bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800'
             : 'bg-sky-600 hover:bg-sky-700 active:bg-sky-800';
+
+          // Real overhead court orientation:
+          // Left side faces right -> Top half = Left box (1), Bottom half = Right box (0)
+          // Right side faces left -> Top half = Right box (0), Bottom half = Left box (1)
+          const topIdx = isLeftOnScreen ? 1 : 0;
+          const botIdx = isLeftOnScreen ? 0 : 1;
+
+          const renderHalfBox = (boxIdx) => {
+            const pid = isSingles ? posArr[0] : (posArr[boxIdx] || null);
+            const p = pid ? getPlayer(pid) : null;
+            const pName = p ? p.name : (isSingles && boxIdx !== activeBoxIdx ? '' : '-');
+            const isThisServer = isServingTeam && activeBoxIdx === boxIdx;
+            const isThisReceiver = isReceivingTeam && activeBoxIdx === boxIdx;
+            const boxTag = boxIdx === 0 ? t('ref_court_right') : t('ref_court_left');
+            const alignCls = isLeftOnScreen ? 'items-start text-left' : 'items-end text-right';
+
+            return `
+              <div class="flex-1 flex flex-col justify-between p-3 sm:p-4 transition ${isThisServer ? 'bg-white/15' : (isThisReceiver ? 'bg-white/5' : '')} ${alignCls}">
+                <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-white/45">${boxTag}</span>
+                <div class="flex flex-col ${alignCls} gap-0.5 max-w-full">
+                  ${isThisServer ? `
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/85 text-slate-900 text-[10px] font-extrabold shadow-sm">
+                      🏸 ${t('ref_serving')}
+                    </span>
+                  ` : ''}
+                  ${isThisReceiver ? `
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 text-white/90 text-[10px] font-bold">
+                      🛡️ ${t('ref_receiving')}
+                    </span>
+                  ` : ''}
+                  ${pName ? `<span class="text-xs sm:text-sm font-bold truncate max-w-full ${isThisServer ? 'text-white/95' : (isThisReceiver ? 'text-white/80' : 'text-white/45')}">${escapeHtml(pName)}</span>` : ''}
+                </div>
+              </div>
+            `;
+          };
+
           return `
             <div class="flex flex-col gap-2 min-h-0 flex-1">
               <button data-ref-act="score" data-side="${side}"
-                class="${accentBg} text-white rounded-3xl p-3 sm:p-5 flex-1 flex flex-col items-center justify-between shadow-lg transition active:scale-[0.985] relative overflow-hidden">
-                <div class="w-full flex items-center justify-between gap-2 text-xs font-bold">
-                  <span class="px-2 py-0.5 rounded-lg bg-white/20 uppercase tracking-wider">${teamLabel}</span>
+                class="${accentBg} text-white rounded-3xl flex-1 flex flex-col shadow-lg transition active:scale-[0.985] relative overflow-hidden min-h-[190px] sm:min-h-[260px]">
+                <!-- Background Split Court Halves (faded player info & shuttlecock) -->
+                <div class="absolute inset-0 flex flex-col pointer-events-none">
+                  ${renderHalfBox(topIdx)}
+                  <div class="border-t-2 border-dashed border-white/30 w-full"></div>
+                  ${renderHalfBox(botIdx)}
+                </div>
+
+                <!-- Outer Court Frame Accent -->
+                <div class="absolute inset-2 rounded-2xl border border-white/25 pointer-events-none"></div>
+
+                <!-- Top Header Badge (Team + Cards + Sets) -->
+                <div class="relative z-10 w-full flex items-center justify-between gap-2 px-3 pt-2.5 text-xs font-bold pointer-events-none">
+                  <span class="px-2 py-0.5 rounded-lg bg-slate-950/25 backdrop-blur-[2px] uppercase tracking-wider text-[10px]">${teamLabel}</span>
                   <div class="flex items-center gap-1">
                     ${cards.y > 0 ? `<span class="px-1.5 py-0.5 rounded bg-yellow-400 text-slate-900 text-[10px] font-black">${cards.y}</span>` : ''}
                     ${cards.r > 0 ? `<span class="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[10px] font-black">${cards.r}</span>` : ''}
-                    ${rs.bestOf === 3 ? `<span class="px-2 py-0.5 rounded-lg bg-white/25 tabular-nums">${sets}</span>` : ''}
+                    ${rs.bestOf === 3 ? `<span class="px-2 py-0.5 rounded-lg bg-slate-950/30 tabular-nums">${sets}</span>` : ''}
                   </div>
                 </div>
-                <div class="text-6xl sm:text-8xl font-black tracking-tight tabular-nums leading-none my-1">${score}</div>
-                <div class="w-full space-y-1.5">
-                  <div class="text-[11px] sm:text-xs font-semibold truncate opacity-85 px-1">${escapeHtml(teamName)}</div>
-                  <div class="min-h-[28px] flex items-center justify-center px-1">
-                    ${isServing ? `
-                      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white text-slate-900 text-[11px] sm:text-xs font-extrabold shadow-sm max-w-full truncate">
-                        🏸 ${t('ref_serving')}: ${escapeHtml(serverName)} · ${boxLabel}
-                      </span>
-                    ` : ''}
-                    ${isReceiving ? `
-                      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/20 text-white text-[11px] sm:text-xs font-bold max-w-full truncate">
-                        🛡️ ${t('ref_receiving')}: ${escapeHtml(receiverName)} · ${boxLabel}
-                      </span>
-                    ` : ''}
-                  </div>
+
+                <!-- Prominent Floating Score Number -->
+                <div class="relative z-10 flex-1 flex items-center justify-center pointer-events-none">
+                  <span class="text-7xl sm:text-9xl font-black tracking-tight tabular-nums leading-none text-white drop-shadow-[0_6px_18px_rgba(0,0,0,0.45)] select-none">${score}</span>
                 </div>
               </button>
               <div class="grid grid-cols-3 gap-1.5">
@@ -2398,8 +2438,8 @@
 
           <!-- Scoreboard Panels -->
           <div class="flex-1 min-h-0 p-3 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5 max-w-5xl w-full mx-auto">
-            ${renderPanel(leftSide)}
-            ${renderPanel(rightSide)}
+            ${renderPanel(leftSide, true)}
+            ${renderPanel(rightSide, false)}
           </div>
 
           <!-- Bottom Referee Controls -->
