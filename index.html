@@ -2346,7 +2346,7 @@
             const alignCls = isLeftOnScreen ? 'items-start text-left' : 'items-end text-right';
 
             return `
-              <div class="flex-1 flex flex-col justify-between p-3 sm:p-4 transition ${isThisServer ? 'bg-white/15' : (isThisReceiver ? 'bg-white/5' : '')} ${alignCls}">
+              <div class="flex-1 flex flex-col justify-between p-2 sm:p-4 transition ${isThisServer ? 'bg-white/15' : (isThisReceiver ? 'bg-white/5' : '')} ${alignCls}">
                 <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-white/45">${boxTag}</span>
                 <div class="flex flex-col ${alignCls} gap-0.5 max-w-full">
                   ${isThisServer ? `
@@ -2391,13 +2391,13 @@
 
                 <!-- Prominent Floating Score Number -->
                 <div class="relative z-10 flex-1 flex items-center justify-center pointer-events-none">
-                  <span class="text-7xl sm:text-9xl font-black tracking-tight tabular-nums leading-none text-white drop-shadow-[0_6px_18px_rgba(0,0,0,0.45)] select-none">${score}</span>
+                  <span class="text-6xl sm:text-9xl font-black tracking-tight tabular-nums leading-none text-white drop-shadow-[0_6px_18px_rgba(0,0,0,0.45)] select-none">${score}</span>
                 </div>
               </button>
-              <div class="grid grid-cols-3 gap-1.5">
-                <button data-ref-act="sub" data-side="${side}" class="h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200">−1</button>
-                <button data-ref-act="card-y" data-side="${side}" class="h-9 rounded-xl bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-300 text-[11px] font-bold truncate px-1">${t('ref_yellow')}</button>
-                <button data-ref-act="card-r" data-side="${side}" class="h-9 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 text-[11px] font-bold truncate px-1">${t('ref_red')}</button>
+              <div class="grid grid-cols-3 gap-1 sm:gap-1.5">
+                <button data-ref-act="sub" data-side="${side}" class="h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200">−1</button>
+                <button data-ref-act="card-y" data-side="${side}" class="h-9 rounded-xl bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-300 text-[10px] sm:text-[11px] font-bold truncate px-0.5" title="${t('ref_yellow')}">🟨</button>
+                <button data-ref-act="card-r" data-side="${side}" class="h-9 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 text-[10px] sm:text-[11px] font-bold truncate px-0.5" title="${t('ref_red')}">🟥 +1</button>
               </div>
             </div>
           `;
@@ -2436,9 +2436,10 @@
             </div>
           </div>
 
-          <!-- Scoreboard Panels -->
-          <div class="flex-1 min-h-0 p-3 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5 max-w-5xl w-full mx-auto">
+          <!-- Scoreboard Panels (Overhead Court: Left | Net | Right on ALL screens including phone) -->
+          <div class="flex-1 min-h-0 p-2 sm:p-5 grid grid-cols-[1fr_6px_1fr] gap-1.5 sm:gap-3 max-w-5xl w-full mx-auto items-stretch">
             ${renderPanel(leftSide, true)}
+            <div class="w-1.5 rounded-full bg-slate-300/80 dark:bg-slate-600/80 self-stretch my-1 mb-11 court-net-v"></div>
             ${renderPanel(rightSide, false)}
           </div>
 
