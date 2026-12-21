@@ -426,7 +426,7 @@
           cancel: 'Hủy',
           save: 'Lưu',
           bulk_title: 'Thêm nhanh theo số lượng',
-          bulk_desc: 'Nhập số lượng cần thêm. Tên tự động đặt là A, B, C... Z, AA, BB, CC... và mặc định là LV0.',
+          bulk_desc: 'Nhập số lượng cần thêm. Tên tự động đặt là 01, 02, 03... và mặc định là LV0.',
           bulk_count_label: 'Số lượng thành viên:',
           bulk_preview_label: 'Xem trước tên:',
           bulk_import_btn: 'Tạo thành viên',
@@ -583,7 +583,7 @@
           cancel: 'キャンセル',
           save: '保存',
           bulk_title: '人数で一括追加',
-          bulk_desc: '追加する人数を入力してください。名前は A, B, C... Z, AA, BB, CC...（初期LV0）で自動作成されます。',
+          bulk_desc: '追加する人数を入力してください。名前は 01, 02, 03...（初期LV0）で自動作成されます。',
           bulk_count_label: '追加人数：',
           bulk_preview_label: '名前プレビュー：',
           bulk_import_btn: 'メンバー作成',
@@ -740,7 +740,7 @@
           cancel: 'Cancel',
           save: 'Save',
           bulk_title: 'Bulk Add by Count',
-          bulk_desc: 'Enter how many players to add. Names auto-generate as A, B, C... Z, AA, BB, CC... (default LV0).',
+          bulk_desc: 'Enter how many players to add. Names auto-generate as 01, 02, 03... (default LV0).',
           bulk_count_label: 'Number of players:',
           bulk_preview_label: 'Name preview:',
           bulk_import_btn: 'Create Players',
@@ -1106,6 +1106,12 @@
         return level;
       }
 
+      function getNewPlayerInitialGames() {
+        if (state.players.length === 0) return 0;
+        const minGames = Math.min(...state.players.map(p => p.games || 0));
+        return Math.max(0, minGames - 1);
+      }
+
       function resizeCourtSlots(court, newFormat) {
         if (court.format === newFormat) return;
         const existing = court.slots.filter(Boolean);
@@ -1432,26 +1438,39 @@
         const effectiveMode = mode === 'mixed' ? (state.mixedSubMode || 'same_level') : mode;
         const effectiveFormatFor = (court) => (mode === 'mixed' && court.format !== 'singles') ? 'mixed' : court.format;
 
-        // Pass 1: Assign courts with Fixed Groups first (exclusive pool)
+        // Pass 1: Assign courts with Fixed Groups first (prioritizing pinned members,
+        // and topping up empty slots from the general waiting pool if needed)
         const fixedCourts = activeCourts.filter(c => c.fixedGroup && c.fixedGroup.length > 0);
         for (const court of fixedCourts) {
           const cap = court.format === 'singles' ? 2 : 4;
-          const pool = state.players.filter(p =>
+          const pinnedPool = state.players.filter(p =>
             !p.resting && !assignedIds.has(p.id) && court.fixedGroup.includes(p.id)
           );
-          const picked = pickForCourt(pool, cap, effectiveMode, effectiveFormatFor(court));
+          const picked = pickForCourt(pinnedPool, cap, effectiveMode, effectiveFormatFor(court));
+          // Top up any remaining empty slots with waiting players from the general pool
+          const filledCount = picked.filter(Boolean).length;
+          if (filledCount < cap) {
+            const tempUsed = new Set(picked.filter(Boolean));
+            const extraPool = state.players
+              .filter(p => !p.resting && !assignedIds.has(p.id) && !tempUsed.has(p.id))
+              .sort((a, b) => (a.games - b.games) || (a.waitSeq - b.waitSeq));
+            let exIdx = 0;
+            for (let sIdx = 0; sIdx < cap; sIdx++) {
+              if (!picked[sIdx] && exIdx < extraPool.length) {
+                picked[sIdx] = extraPool[exIdx++].id;
+              }
+            }
+          }
           court.slots = picked;
           picked.forEach(id => { if (id) assignedIds.add(id); });
         }
 
-        // Pass 2: Assign open courts from remaining active players (reserving pinned players for their pinned court only)
-        const pinnedElsewhere = new Set();
-        fixedCourts.forEach(c => c.fixedGroup.forEach(id => pinnedElsewhere.add(id)));
-
+        // Pass 2: Assign open courts from ALL remaining active players
+        // (including any leftover members from fixed groups so nobody is stuck waiting)
         const openCourts = activeCourts.filter(c => !c.fixedGroup || c.fixedGroup.length === 0);
 
         if (effectiveMode === 'same_level') {
-          let openPool = state.players.filter(p => !p.resting && !assignedIds.has(p.id) && !pinnedElsewhere.has(p.id));
+          let openPool = state.players.filter(p => !p.resting && !assignedIds.has(p.id));
           openPool.sort((a, b) =>
             (getEffectiveStrength(a.level) - getEffectiveStrength(b.level)) ||
             (a.games - b.games) || (a.waitSeq - b.waitSeq)
@@ -1464,7 +1483,7 @@
             openPool = openPool.filter(p => !assignedIds.has(p.id));
           }
         } else {
-          let openPool = state.players.filter(p => !p.resting && !assignedIds.has(p.id) && !pinnedElsewhere.has(p.id));
+          let openPool = state.players.filter(p => !p.resting && !assignedIds.has(p.id));
           for (const court of openCourts) {
             const cap = court.format === 'singles' ? 2 : 4;
             const picked = pickForCourt(openPool, cap, effectiveMode, effectiveFormatFor(court));
@@ -1493,22 +1512,28 @@
         const onCourt = getOnCourtSet();
         court.slots.forEach(id => { if (id) onCourt.delete(id); });
 
-        let pool;
-        if (court.fixedGroup && court.fixedGroup.length > 0) {
-          pool = state.players.filter(p => !p.resting && !onCourt.has(p.id) && court.fixedGroup.includes(p.id));
-        } else {
-          const pinnedOther = new Set();
-          state.courts.slice(0, state.courtCount).forEach(c => {
-            if (c.id !== court.id && c.fixedGroup && c.fixedGroup.length > 0) {
-              c.fixedGroup.forEach(id => pinnedOther.add(id));
-            }
-          });
-          pool = state.players.filter(p => !p.resting && !onCourt.has(p.id) && !pinnedOther.has(p.id));
-        }
-
         const effMode = state.mode === 'mixed' ? (state.mixedSubMode || 'same_level') : state.mode;
         const effFmt = (state.mode === 'mixed' && court.format !== 'singles') ? 'mixed' : court.format;
-        const picked = pickForCourt(pool, cap, effMode, effFmt);
+        let picked;
+        if (court.fixedGroup && court.fixedGroup.length > 0) {
+          const pinnedPool = state.players.filter(p => !p.resting && !onCourt.has(p.id) && court.fixedGroup.includes(p.id));
+          picked = pickForCourt(pinnedPool, cap, effMode, effFmt);
+          if (picked.filter(Boolean).length < cap) {
+            const tempUsed = new Set(picked.filter(Boolean));
+            const extraPool = state.players
+              .filter(p => !p.resting && !onCourt.has(p.id) && !tempUsed.has(p.id))
+              .sort((a, b) => (a.games - b.games) || (a.waitSeq - b.waitSeq));
+            let exIdx = 0;
+            for (let sIdx = 0; sIdx < cap; sIdx++) {
+              if (!picked[sIdx] && exIdx < extraPool.length) {
+                picked[sIdx] = extraPool[exIdx++].id;
+              }
+            }
+          }
+        } else {
+          const pool = state.players.filter(p => !p.resting && !onCourt.has(p.id));
+          picked = pickForCourt(pool, cap, effMode, effFmt);
+        }
         court.slots = picked;
         resetCourtTimer(court);
         court.refState = null;
@@ -1701,20 +1726,18 @@
           : '';
         return `
           <button data-action="edit-slot" data-court="${courtId}" data-slot="${slotIdx}"
-            class="w-full min-h-[54px] rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-white dark:hover:bg-slate-900 text-slate-900 dark:text-slate-100 px-2.5 py-2 shadow-sm text-left flex flex-col justify-between transition active:scale-[0.98]">
+            class="w-full min-h-[68px] sm:min-h-[76px] rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-white dark:hover:bg-slate-900 text-slate-900 dark:text-slate-100 px-2 py-1.5 shadow-sm flex flex-col justify-between transition active:scale-[0.98]">
             <div class="flex items-center justify-between gap-1 w-full">
-              <div class="flex items-center gap-1">
-                <span class="text-[10px] font-bold text-slate-400 tabular-nums">#${formatNum(p.num)}</span>
-                ${genderBadgeHtml(p.gender)}
-              </div>
+              ${genderBadgeHtml(p.gender)}
               <div class="flex items-center gap-1">
                 ${pairDot}
                 <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${LEVEL_BADGE_CLASSES[p.level]}">LV${p.level}</span>
+                <span class="text-[10px] font-bold text-slate-400 tabular-nums">${p.games}</span>
               </div>
             </div>
-            <div class="flex items-center justify-between gap-1 mt-0.5">
-              <span class="text-xs font-bold truncate">${escapeHtml(p.name)}</span>
-              <span class="text-[10px] text-slate-400 tabular-nums shrink-0">${p.games}</span>
+            <div class="flex-1 flex flex-col items-center justify-center w-full px-1 py-0.5 text-center leading-tight">
+              <span class="text-[11px] sm:text-xs font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">#${formatNum(p.num)}</span>
+              <span class="text-sm sm:text-lg font-black truncate max-w-full tracking-tight">${escapeHtml(p.name)}</span>
             </div>
           </button>
         `;
@@ -2518,18 +2541,18 @@
             return `
               <div class="flex-1 flex flex-col justify-between p-2 sm:p-4 transition ${isThisServer ? 'bg-white/15' : (isThisReceiver ? 'bg-white/5' : '')} ${alignCls}">
                 <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-white/45">${boxTag}</span>
-                <div class="flex flex-col ${alignCls} gap-0.5 max-w-full">
+                <div class="flex flex-col ${alignCls} gap-1 max-w-full">
                   ${isThisServer ? `
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/85 text-slate-900 text-[10px] font-extrabold shadow-sm">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/95 text-slate-900 text-[11px] sm:text-xs font-extrabold shadow-sm">
                       🏸 ${t('ref_serving')}
                     </span>
                   ` : ''}
                   ${isThisReceiver ? `
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 text-white/90 text-[10px] font-bold">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/25 text-white text-[11px] sm:text-xs font-bold shadow-sm">
                       🛡️ ${t('ref_receiving')}
                     </span>
                   ` : ''}
-                  ${pName ? `<span class="text-xs sm:text-sm font-bold truncate max-w-full ${isThisServer ? 'text-white/95' : (isThisReceiver ? 'text-white/80' : 'text-white/45')}">${escapeHtml(pName)}</span>` : ''}
+                  ${pName ? `<span class="truncate max-w-full leading-tight ${isThisServer ? 'text-base sm:text-xl font-black text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]' : (isThisReceiver ? 'text-base sm:text-xl font-extrabold text-white/95 drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]' : 'text-sm sm:text-base font-bold text-white/65')}">${escapeHtml(pName)}</span>` : ''}
                 </div>
               </div>
             `;
@@ -2764,10 +2787,8 @@
         `);
       }
 
-      function generateAutoName(idx) {
-        const letter = String.fromCharCode(65 + (idx % 26));
-        const repeats = Math.floor(idx / 26) + 1;
-        return letter.repeat(repeats);
+      function generateAutoName(num) {
+        return String(num).padStart(2, '0');
       }
 
       function updateBulkPreview() {
@@ -2780,13 +2801,13 @@
           previewEl.textContent = '-';
           return;
         }
-        const startIdx = state.players.length;
+        const startNum = state.nextPlayerNum;
         const names = [];
         for (let i = 0; i < Math.min(count, 10); i++) {
-          names.push(generateAutoName(startIdx + i));
+          names.push(generateAutoName(startNum + i));
         }
         if (count > 10) {
-          names.push('...', generateAutoName(startIdx + count - 1));
+          names.push('...', generateAutoName(startNum + count - 1));
         }
         previewEl.textContent = names.join(', ');
       }
@@ -3305,7 +3326,7 @@
               name,
               level,
               gender,
-              games: 0,
+              games: getNewPlayerInitialGames(),
               waitSeq: state.seqCounter++,
               resting: false,
             };
@@ -3434,20 +3455,22 @@
           const countEl = document.getElementById('bulk-count-input');
           const defaultGender = document.getElementById('bulk-gender-select')?.value === 'F' ? 'F' : 'M';
           const requested = Math.max(0, Number(countEl?.value) || 0);
+          const initGames = getNewPlayerInitialGames();
           let added = 0;
           for (let i = 0; i < requested; i++) {
             if (state.players.length >= MAX_PLAYERS) {
               showToast(t('toast_max_players'), 'error');
               break;
             }
-            const name = generateAutoName(state.players.length);
+            const num = state.nextPlayerNum++;
+            const name = generateAutoName(num);
             state.players.push({
               id: 'p_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
-              num: state.nextPlayerNum++,
+              num,
               name,
               level: 0,
               gender: defaultGender,
-              games: 0,
+              games: initGames,
               waitSeq: state.seqCounter++,
               resting: false,
             });
@@ -3574,7 +3597,7 @@
           name,
           level,
           gender,
-          games: 0,
+          games: getNewPlayerInitialGames(),
           waitSeq: state.seqCounter++,
           resting: false,
         });
