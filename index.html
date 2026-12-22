@@ -543,6 +543,9 @@
           ref_voice: 'Đọc số điểm',
           timer_setting_title: 'Cài thời gian — Sân {n}',
           timer_minutes_label: 'Số phút đếm ngược:',
+          timer_min_short: 'Phút',
+          timer_sec_short: 'Giây',
+          timer_ref_offset_note: 'Mặc định cho các trận sau · Tab Trọng tài trừ 15s ({ref})',
           timer_times_up: '⏰ Hết giờ! Sân {n}',
           timer_reset_btn: 'Đặt lại',
           timer_set_btn: 'Lưu thời gian',
@@ -706,6 +709,9 @@
           ref_voice: 'スコア読み上げ',
           timer_setting_title: 'タイマー設定 — コート {n}',
           timer_minutes_label: 'カウントダウン分数：',
+          timer_min_short: '分',
+          timer_sec_short: '秒',
+          timer_ref_offset_note: '以降の試合のデフォルト・審判タブは-15秒 ({ref})',
           timer_times_up: '⏰ タイムアップ！コート {n}',
           timer_reset_btn: 'リセット',
           timer_set_btn: '保存',
@@ -869,6 +875,9 @@
           ref_voice: 'Voice Score',
           timer_setting_title: 'Timer Setup — Court {n}',
           timer_minutes_label: 'Countdown minutes:',
+          timer_min_short: 'Min',
+          timer_sec_short: 'Sec',
+          timer_ref_offset_note: 'Default for next matches · Referee tab is -15s ({ref})',
           timer_times_up: '⏰ Time up! Court {n}',
           timer_reset_btn: 'Reset',
           timer_set_btn: 'Save Timer',
@@ -901,6 +910,7 @@
           timerAccum: 0,
           timerStartedAt: null,
           timerDurationMin: 7,
+          timerDurationSec: 15,
           timerAlarmFired: false,
           history: [],
         }));
@@ -908,6 +918,8 @@
           lang: 'vi',
           theme: 'light',
           courtCount: 4,
+          defaultTimerMin: 7,
+          defaultTimerSec: 15,
           mode: 'free',
           mixedSubMode: 'same_level',
           round: 0,
@@ -959,6 +971,7 @@
           timerAccum: 0, // ms
           timerStartedAt: null,
           timerDurationMin: 7,
+          timerDurationSec: 15,
           timerAlarmFired: false,
           history: [],
         }));
@@ -1018,6 +1031,8 @@
                 if (typeof p.priorityGames !== 'number') p.priorityGames = p.games || 0;
                 if (typeof p.newcomerBoost !== 'number') p.newcomerBoost = 0;
               });
+              if (typeof parsed.defaultTimerMin !== 'number' || parsed.defaultTimerMin < 0 || parsed.defaultTimerMin > 99) parsed.defaultTimerMin = 7;
+              if (typeof parsed.defaultTimerSec !== 'number' || parsed.defaultTimerSec < 0 || parsed.defaultTimerSec > 59) parsed.defaultTimerSec = 15;
               if (!['free', 'same_level', 'balanced', 'mixed'].includes(parsed.mode)) {
                 parsed.mode = 'free';
               }
@@ -1109,12 +1124,24 @@
         return getCourtElapsedMs(court) >= getCourtDurationMs(court) && getCourtDurationMs(court) > 0;
       }
 
+      function getDefaultCourtTimer() {
+        const mins = (state && typeof state.defaultTimerMin === 'number' && state.defaultTimerMin >= 0) ? state.defaultTimerMin : 7;
+        const secs = (state && typeof state.defaultTimerSec === 'number' && state.defaultTimerSec >= 0 && state.defaultTimerSec <= 59) ? state.defaultTimerSec : 15;
+        return (mins === 0 && secs === 0) ? { mins: 7, secs: 15 } : { mins, secs };
+      }
+
+      // Referee tab displays the shared court timer minus 15 seconds (clamped at 00:00)
+      function getRefereeRemainingMs(court) {
+        return Math.max(0, getCourtRemainingMs(court) - 15000);
+      }
+
       function resetCourtTimer(court) {
+        const def = getDefaultCourtTimer();
         court.timerRunning = false;
         court.timerAccum = 0;
         court.timerStartedAt = null;
-        court.timerDurationMin = 7;
-        court.timerDurationSec = 0;
+        court.timerDurationMin = def.mins;
+        court.timerDurationSec = def.secs;
         court.timerAlarmFired = false;
       }
 
@@ -2400,20 +2427,34 @@
       function openTimerSettingsModal(courtId) {
         const court = state.courts.find(c => c.id === courtId);
         if (!court) return;
-        const curMin = court.timerDurationMin || 7;
+        const def = getDefaultCourtTimer();
+        const curMin = (typeof court.timerDurationMin === 'number') ? court.timerDurationMin : def.mins;
+        const curSec = (typeof court.timerDurationSec === 'number') ? court.timerDurationSec : def.secs;
+        const refPrev = formatTimer(Math.max(0, (curMin * 60 + curSec) * 1000 - 15000));
         openModal(`
           <div class="space-y-4">
             <div class="flex items-center justify-between">
               <h3 class="text-base font-bold">${t('timer_setting_title', { n: courtId })}</h3>
               <button data-close-modal class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">✕</button>
             </div>
-            <div class="space-y-2">
-              <label class="text-xs font-semibold text-slate-500">${t('timer_minutes_label')}</label>
-              <input id="timer-min-input" type="number" min="1" max="99" inputmode="numeric" value="${curMin}"
-                class="w-full h-12 text-center text-2xl font-extrabold rounded-xl bg-slate-100 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums" />
-              <div class="flex flex-wrap gap-1.5">
-                ${[3, 5, 7, 10, 12, 15, 20].map(m => `
-                  <button type="button" data-timer-preset="${m}" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-xs font-bold tabular-nums transition">${m}m</button>
+            <div class="space-y-2.5">
+              <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
+                <div>
+                  <label class="text-[11px] font-semibold text-slate-500 block mb-1 text-center">${t('timer_min_short')}</label>
+                  <input id="timer-min-input" type="number" min="0" max="99" inputmode="numeric" value="${curMin}"
+                    class="w-full h-12 text-center text-2xl font-extrabold rounded-xl bg-slate-100 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums" />
+                </div>
+                <span class="text-2xl font-black text-slate-400 pb-2">:</span>
+                <div>
+                  <label class="text-[11px] font-semibold text-slate-500 block mb-1 text-center">${t('timer_sec_short')}</label>
+                  <input id="timer-sec-input" type="number" min="0" max="59" inputmode="numeric" value="${String(curSec).padStart(2, '0')}"
+                    class="w-full h-12 text-center text-2xl font-extrabold rounded-xl bg-slate-100 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums" />
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 text-center">${t('timer_ref_offset_note', { ref: refPrev })}</p>
+              <div class="flex flex-wrap gap-1.5 justify-center">
+                ${[[3,0],[5,0],[7,0],[7,15],[10,0],[12,0],[15,0],[20,0]].map(([m,s]) => `
+                  <button type="button" data-timer-preset-m="${m}" data-timer-preset-s="${s}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-xs font-bold tabular-nums transition">${m}:${String(s).padStart(2,'0')}</button>
                 `).join('')}
               </div>
             </div>
@@ -2561,9 +2602,10 @@
 
         // Shared court timer: only start at 07:00 if the Court tab timer is NOT already running
         if (!court.timerRunning && !isCourtTimeUp(court)) {
-          if ((court.timerAccum || 0) === 0 && (court.timerDurationSec || 0) !== 0) {
-            court.timerDurationMin = 7;
-            court.timerDurationSec = 0;
+          if ((court.timerAccum || 0) === 0) {
+            const def = getDefaultCourtTimer();
+            court.timerDurationMin = def.mins;
+            court.timerDurationSec = def.secs;
           }
           court.timerRunning = true;
           court.timerStartedAt = Date.now();
@@ -2711,8 +2753,8 @@
         const rs = ensureRefState(court);
         const { teamA, teamB } = getCourtTeamsText(court);
         const badge = getPointBadge(rs);
-        const refRemMs = getCourtRemainingMs(court);
-        const refTimeUp = isCourtTimeUp(court);
+        const refRemMs = getRefereeRemainingMs(court);
+        const refTimeUp = refRemMs <= 0 && (getCourtElapsedMs(court) > 0 || isCourtTimeUp(court));
         const elapsed = formatTimer(refRemMs);
         const { serverName, receiverName, boxLabel } = getServerAndReceiver(court, rs);
 
@@ -3580,12 +3622,23 @@
           }
           if (act === 'save-court-timer') {
             const c = state.courts.find(x => x.id === courtId);
-            const mins = Math.min(99, Math.max(1, Number(document.getElementById('timer-min-input')?.value) || 7));
-            if (c) {
+            let mins = Math.min(99, Math.max(0, Number(document.getElementById('timer-min-input')?.value) || 0));
+            let secs = Math.min(59, Math.max(0, Number(document.getElementById('timer-sec-input')?.value) || 0));
+            if (mins === 0 && secs === 0) { mins = 7; secs = 15; }
+            state.defaultTimerMin = mins;
+            state.defaultTimerSec = secs;
+            state.courts.forEach(ct => {
+              if (!ct.timerRunning) {
+                ct.timerDurationMin = mins;
+                ct.timerDurationSec = secs;
+                ct.timerAccum = 0;
+                ct.timerAlarmFired = false;
+              }
+            });
+            if (c && c.timerRunning) {
               c.timerDurationMin = mins;
-              c.timerDurationSec = 0;
+              c.timerDurationSec = secs;
               c.timerAlarmFired = false;
-              if (!c.timerRunning) c.timerAccum = 0;
             }
             saveState(); closeModal(); renderAll();
             if (activeRefereeCourtId === courtId) renderReferee();
@@ -3623,11 +3676,13 @@
           }
         }
 
-        // Timer preset buttons
-        const tPreset = target.closest('[data-timer-preset]');
+        // Timer preset buttons (minutes + seconds)
+        const tPreset = target.closest('[data-timer-preset-m]');
         if (tPreset) {
-          const inp = document.getElementById('timer-min-input');
-          if (inp) inp.value = tPreset.dataset.timerPreset;
+          const mInp = document.getElementById('timer-min-input');
+          const sInp = document.getElementById('timer-sec-input');
+          if (mInp) mInp.value = tPreset.dataset.timerPresetM;
+          if (sInp) sInp.value = String(tPreset.dataset.timerPresetS || 0).padStart(2, '0');
           return;
         }
 
@@ -3849,8 +3904,9 @@
         const now = Date.now();
         state.courts.forEach(c => {
           if (c.timerRunning) return;
-          c.timerDurationMin = 7;
-          c.timerDurationSec = 15;
+          const def = getDefaultCourtTimer();
+          c.timerDurationMin = def.mins;
+          c.timerDurationSec = def.secs;
           c.timerAccum = 0;
           c.timerStartedAt = now;
           c.timerRunning = true;
@@ -3859,7 +3915,8 @@
         saveState();
         renderAll();
         if (activeRefereeCourtId) renderReferee();
-        showToast(t('toast_all_timers_started'));
+        const defT = getDefaultCourtTimer();
+        showToast(t('toast_all_timers_started').replace('07:15', `${String(defT.mins).padStart(2,'0')}:${String(defT.secs).padStart(2,'0')}`));
       });
       document.getElementById('clear-courts-btn').addEventListener('click', () => {
         state.courts.forEach(c => {
@@ -3974,7 +4031,7 @@
           if (el) el.textContent = txt;
           if (activeRefereeCourtId === c.id) {
             const refEl = document.getElementById('ref-timer-display');
-            if (refEl) refEl.textContent = txt;
+            if (refEl) refEl.textContent = formatTimer(getRefereeRemainingMs(c));
           }
           if (remMs <= 0 && !c.timerAlarmFired) {
             c.timerAlarmFired = true;
