@@ -1113,29 +1113,9 @@
         court.timerRunning = false;
         court.timerAccum = 0;
         court.timerStartedAt = null;
+        court.timerDurationMin = 7;
+        court.timerDurationSec = 0;
         court.timerAlarmFired = false;
-      }
-
-      // Independent Referee tab timer helpers (default 07:00)
-      function getRefElapsedMs(rs) {
-        if (!rs) return 0;
-        if (rs.timerRunning && rs.timerStartedAt) {
-          return (rs.timerAccum || 0) + (Date.now() - rs.timerStartedAt);
-        }
-        return rs.timerAccum || 0;
-      }
-
-      function getRefDurationMs(rs) {
-        const mins = (rs && typeof rs.timerDurationMin === 'number' && rs.timerDurationMin >= 1) ? rs.timerDurationMin : 7;
-        return mins * 60000;
-      }
-
-      function getRefRemainingMs(rs) {
-        return Math.max(0, getRefDurationMs(rs) - getRefElapsedMs(rs));
-      }
-
-      function isRefTimeUp(rs) {
-        return rs && getRefElapsedMs(rs) >= getRefDurationMs(rs) && getRefDurationMs(rs) > 0;
       }
 
       function getPlayer(id) {
@@ -1526,10 +1506,7 @@
           }
           const cap = c.format === 'singles' ? 2 : 4;
           c.slots = Array(cap).fill(null);
-          c.timerRunning = false;
-          c.timerAccum = 0;
-          c.timerStartedAt = null;
-          c.timerAlarmFired = false;
+          resetCourtTimer(c);
           c.refState = null;
         });
 
@@ -2423,7 +2400,7 @@
       function openTimerSettingsModal(courtId) {
         const court = state.courts.find(c => c.id === courtId);
         if (!court) return;
-        const curMin = (activeRefereeCourtId === courtId && court.refState) ? (court.refState.timerDurationMin || 7) : (court.timerDurationMin || 7);
+        const curMin = court.timerDurationMin || 7;
         openModal(`
           <div class="space-y-4">
             <div class="flex items-center justify-between">
@@ -2486,19 +2463,10 @@
             intervalShown: false,
             matchOver: false,
             winner: null,
-            timerRunning: false,
-            timerAccum: 0,
-            timerStartedAt: null,
-            timerDurationMin: 7,
-            timerAlarmFired: false,
           };
         }
         if (!Array.isArray(court.refState.posA)) court.refState.posA = initPos.posA;
         if (!Array.isArray(court.refState.posB)) court.refState.posB = initPos.posB;
-        if (typeof court.refState.timerRunning !== 'boolean') court.refState.timerRunning = false;
-        if (typeof court.refState.timerAccum !== 'number') court.refState.timerAccum = 0;
-        if (typeof court.refState.timerDurationMin !== 'number' || court.refState.timerDurationMin < 1) court.refState.timerDurationMin = 7;
-        if (typeof court.refState.timerAlarmFired !== 'boolean') court.refState.timerAlarmFired = false;
         return court.refState;
       }
 
@@ -2591,10 +2559,14 @@
         }
         rs.serving = side;
 
-        // Start Referee's own countdown timer only when a team actually scores (independent from Court tab timer)
-        if (!rs.timerRunning && !isRefTimeUp(rs)) {
-          rs.timerRunning = true;
-          rs.timerStartedAt = Date.now();
+        // Shared court timer: only start at 07:00 if the Court tab timer is NOT already running
+        if (!court.timerRunning && !isCourtTimeUp(court)) {
+          if ((court.timerAccum || 0) === 0 && (court.timerDurationSec || 0) !== 0) {
+            court.timerDurationMin = 7;
+            court.timerDurationSec = 0;
+          }
+          court.timerRunning = true;
+          court.timerStartedAt = Date.now();
         }
 
         const serviceOver = (side !== prevServing);
@@ -2612,9 +2584,9 @@
           if (rs.setsA >= setsNeeded || rs.setsB >= setsNeeded) {
             rs.matchOver = true;
             rs.winner = setWinner;
-            rs.timerAccum += rs.timerRunning ? (Date.now() - (rs.timerStartedAt || Date.now())) : 0;
-            rs.timerRunning = false;
-            rs.timerStartedAt = null;
+            court.timerAccum += court.timerRunning ? (Date.now() - (court.timerStartedAt || Date.now())) : 0;
+            court.timerRunning = false;
+            court.timerStartedAt = null;
             playRefBeep(880, 0.25, 'triangle');
             announceScore(srvScore, rcvScore, serviceOver, 'match_won');
             showToast(t('ref_match_won', { team: setWinner === 'A' ? t('team_a') : t('team_b') }));
@@ -2739,8 +2711,8 @@
         const rs = ensureRefState(court);
         const { teamA, teamB } = getCourtTeamsText(court);
         const badge = getPointBadge(rs);
-        const refRemMs = getRefRemainingMs(rs);
-        const refTimeUp = isRefTimeUp(rs);
+        const refRemMs = getCourtRemainingMs(court);
+        const refTimeUp = isCourtTimeUp(court);
         const elapsed = formatTimer(refRemMs);
         const { serverName, receiverName, boxLabel } = getServerAndReceiver(court, rs);
 
@@ -2848,11 +2820,11 @@
               <button data-ref-act="timer" id="ref-timer-wrap" class="h-9 px-2.5 rounded-xl text-xs font-bold tabular-nums flex items-center gap-1 ${
                 refTimeUp
                   ? 'bg-rose-600 text-white animate-pulse'
-                  : (rs.timerRunning
+                  : (court.timerRunning
                       ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'
                       : 'bg-slate-100 text-slate-500 dark:bg-slate-800')
               }">
-                <span class="w-1.5 h-1.5 rounded-full ${refTimeUp ? 'bg-white' : (rs.timerRunning ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400')}"></span>
+                <span class="w-1.5 h-1.5 rounded-full ${refTimeUp ? 'bg-white' : (court.timerRunning ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400')}"></span>
                 <span id="ref-timer-display">${elapsed}</span>
               </button>
               <button data-ref-act="timer-settings" class="h-9 w-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs flex items-center justify-center" title="${t('timer_setting_title', { n: court.id })}">⏱</button>
@@ -3273,13 +3245,13 @@
           }
           if (act === 'timer-settings') return openTimerSettingsModal(c.id);
           if (act === 'timer') {
-            if (rs.timerRunning) {
-              rs.timerAccum += Date.now() - (rs.timerStartedAt || Date.now());
-              rs.timerRunning = false; rs.timerStartedAt = null;
+            if (c.timerRunning) {
+              c.timerAccum += Date.now() - (c.timerStartedAt || Date.now());
+              c.timerRunning = false; c.timerStartedAt = null;
             } else {
-              rs.timerRunning = true; rs.timerStartedAt = Date.now();
+              c.timerRunning = true; c.timerStartedAt = Date.now();
             }
-            saveState(); renderReferee(); return;
+            saveState(); renderCourts(); renderReferee(); return;
           }
           if (act === 'card-y') {
             if (side === 'A') rs.cardsA.y += 1; else rs.cardsB.y += 1;
@@ -3610,17 +3582,10 @@
             const c = state.courts.find(x => x.id === courtId);
             const mins = Math.min(99, Math.max(1, Number(document.getElementById('timer-min-input')?.value) || 7));
             if (c) {
-              if (activeRefereeCourtId === courtId) {
-                const rs = ensureRefState(c);
-                rs.timerDurationMin = mins;
-                rs.timerAlarmFired = false;
-                if (!rs.timerRunning) rs.timerAccum = 0;
-              } else {
-                c.timerDurationMin = mins;
-                c.timerDurationSec = 0;
-                c.timerAlarmFired = false;
-                if (!c.timerRunning) c.timerAccum = 0;
-              }
+              c.timerDurationMin = mins;
+              c.timerDurationSec = 0;
+              c.timerAlarmFired = false;
+              if (!c.timerRunning) c.timerAccum = 0;
             }
             saveState(); closeModal(); renderAll();
             if (activeRefereeCourtId === courtId) renderReferee();
@@ -4002,45 +3967,28 @@
         let changed = false;
         for (let i = 0; i < state.courtCount; i++) {
           const c = state.courts[i];
-          // 1) Court tab timer
-          if (c.timerRunning) {
-            const remMs = getCourtRemainingMs(c);
-            const txt = formatTimer(remMs);
-            const el = document.querySelector(`[data-timer-court="${c.id}"]`);
-            if (el) el.textContent = txt;
-            if (remMs <= 0 && !c.timerAlarmFired) {
-              c.timerAlarmFired = true;
-              c.timerAccum = getCourtDurationMs(c);
-              c.timerRunning = false;
-              c.timerStartedAt = null;
-              changed = true;
-              playAlarmSound();
-              showToast(t('timer_times_up', { n: c.id }), 'error');
-              const wrap = document.querySelector(`[data-timer-wrap="${c.id}"]`);
-              if (wrap) {
-                wrap.className = 'px-2 py-1 rounded-lg text-[11px] font-bold tabular-nums flex items-center gap-1 transition bg-rose-600 text-white animate-pulse';
-              }
-            }
+          if (!c.timerRunning) continue;
+          const remMs = getCourtRemainingMs(c);
+          const txt = formatTimer(remMs);
+          const el = document.querySelector(`[data-timer-court="${c.id}"]`);
+          if (el) el.textContent = txt;
+          if (activeRefereeCourtId === c.id) {
+            const refEl = document.getElementById('ref-timer-display');
+            if (refEl) refEl.textContent = txt;
           }
-          // 2) Independent Referee tab timer
-          const rs = c.refState;
-          if (rs && rs.timerRunning) {
-            const refRemMs = getRefRemainingMs(rs);
-            const refTxt = formatTimer(refRemMs);
-            if (activeRefereeCourtId === c.id) {
-              const refEl = document.getElementById('ref-timer-display');
-              if (refEl) refEl.textContent = refTxt;
+          if (remMs <= 0 && !c.timerAlarmFired) {
+            c.timerAlarmFired = true;
+            c.timerAccum = getCourtDurationMs(c);
+            c.timerRunning = false;
+            c.timerStartedAt = null;
+            changed = true;
+            playAlarmSound();
+            showToast(t('timer_times_up', { n: c.id }), 'error');
+            const wrap = document.querySelector(`[data-timer-wrap="${c.id}"]`);
+            if (wrap) {
+              wrap.className = 'px-2 py-1 rounded-lg text-[11px] font-bold tabular-nums flex items-center gap-1 transition bg-rose-600 text-white animate-pulse';
             }
-            if (refRemMs <= 0 && !rs.timerAlarmFired) {
-              rs.timerAlarmFired = true;
-              rs.timerAccum = getRefDurationMs(rs);
-              rs.timerRunning = false;
-              rs.timerStartedAt = null;
-              changed = true;
-              playAlarmSound();
-              showToast(t('timer_times_up', { n: c.id }), 'error');
-              if (activeRefereeCourtId === c.id) renderReferee();
-            }
+            if (activeRefereeCourtId === c.id) renderReferee();
           }
         }
         if (changed) saveState();
