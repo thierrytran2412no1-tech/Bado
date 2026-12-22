@@ -536,7 +536,7 @@
           ref_game_point: 'GAME POINT',
           ref_match_point: 'MATCH POINT',
           ref_winner: 'THẮNG',
-          ref_interval: 'NGHỈ GIỮA HIỆP (11Đ)',
+          ref_interval: 'NGHỈ GIỮA HIỆP ({p}Đ)',
           ref_yellow_toast: 'Thẻ vàng cảnh cáo: {team}',
           ref_red_toast: 'Thẻ đỏ (+1 điểm đối thủ): {team}',
           ref_sound: 'Tiếng bíp & báo động',
@@ -702,7 +702,7 @@
           ref_game_point: 'ゲームポイント',
           ref_match_point: 'マッチポイント',
           ref_winner: '勝利',
-          ref_interval: 'インターバル (11点)',
+          ref_interval: 'インターバル ({p}点)',
           ref_yellow_toast: 'イエローカード警告: {team}',
           ref_red_toast: 'レッドカード (相手+1点): {team}',
           ref_sound: 'ビープ音・アラーム',
@@ -868,7 +868,7 @@
           ref_game_point: 'GAME POINT',
           ref_match_point: 'MATCH POINT',
           ref_winner: 'WIN',
-          ref_interval: 'INTERVAL (11 PTS)',
+          ref_interval: 'INTERVAL ({p} PTS)',
           ref_yellow_toast: 'Yellow card warning: {team}',
           ref_red_toast: 'Red card (+1 opp pt): {team}',
           ref_sound: 'Beep & Alarm',
@@ -2495,7 +2495,7 @@
         const initPos = getInitialCourtSides(court);
         if (!court.refState) {
           court.refState = {
-            targetPts: 21,
+            targetPts: 15,
             bestOf: 1, // 1 or 3
             scoreA: 0,
             scoreB: 0,
@@ -2658,10 +2658,11 @@
           if ((aOne && rs.setsA + 1 >= setsNeeded) || (bOne && rs.setsB + 1 >= setsNeeded)) eventTag = 'match_point';
           else if (aOne || bOne) eventTag = 'game_point';
 
-          // 11-point interval alert for 21-point games
-          if (rs.targetPts === 21 && !rs.intervalShown && Math.max(rs.scoreA, rs.scoreB) === 11) {
+          // Mid-game interval alert for all game formats: 21->11, 15->8, 11->6
+          const intervalPt = rs.targetPts === 21 ? 11 : (rs.targetPts === 15 ? 8 : 6);
+          if (!rs.intervalShown && Math.max(rs.scoreA, rs.scoreB) === intervalPt) {
             rs.intervalShown = true;
-            showToast(t('ref_interval'), 'info');
+            showToast(t('ref_interval', { p: intervalPt }), 'info');
             playRefBeep(520, 0.18, 'sine');
           } else {
             playRefBeep(side === 'A' ? 680 : 600, 0.07, 'sine');
