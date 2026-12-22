@@ -183,6 +183,10 @@
           <i data-lucide="shuffle" class="w-4 h-4"></i>
           <span data-i18n="next_round">Chia lượt tiếp theo</span>
         </button>
+        <button id="start-all-timers-btn" class="h-11 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-bold flex items-center justify-center gap-1.5 shadow-md transition whitespace-nowrap shrink-0">
+          <i data-lucide="play" class="w-4 h-4"></i>
+          <span data-i18n="start_all_timers">Bắt đầu</span>
+        </button>
         <button id="clear-courts-btn" class="h-11 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold flex items-center gap-1.5 shadow-sm transition" data-i18n-title="clear_courts">
           <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
           <span class="hidden sm:inline" data-i18n="clear_courts">Trống sân</span>
@@ -393,6 +397,8 @@
           mixed_sub_label: 'Kiểu chia nam nữ:',
           queue_rule_hint: 'Mặc định ưu tiên người chờ lâu nhất & đánh ít trận nhất cho cả 3 chế độ.',
           next_round: 'Chia lượt tiếp theo',
+          start_all_timers: 'Bắt đầu',
+          toast_all_timers_started: 'Đã bắt đầu đếm ngược 07:15 cho tất cả sân',
           clear_courts: 'Trống sân',
           waiting_title: 'Hàng chờ',
           waiting_hint: 'Ưu tiên ít trận & chờ lâu',
@@ -552,6 +558,8 @@
           mixed_sub_label: 'ミックス方式:',
           queue_rule_hint: '3モード共通で待機時間が長い＆試合数が少ない人を優先します。',
           next_round: '次の組み合わせ',
+          start_all_timers: '開始',
+          toast_all_timers_started: '全コートで07:15のカウントダウンを開始しました',
           clear_courts: 'クリア',
           waiting_title: '待機リスト',
           waiting_hint: '試合数少＆待機長を優先',
@@ -711,6 +719,8 @@
           mixed_sub_label: 'Mixed style:',
           queue_rule_hint: 'All 3 modes prioritize longest-waiting & fewest-games players by default.',
           next_round: 'Assign Next Round',
+          start_all_timers: 'Start',
+          toast_all_timers_started: 'Started 07:15 countdown on all courts',
           clear_courts: 'Clear',
           waiting_title: 'Waiting Queue',
           waiting_hint: 'Fewest games & longest wait first',
@@ -992,6 +1002,7 @@
               parsed.courts.forEach(c => {
                 if (!Array.isArray(c.history)) c.history = [];
                 if (typeof c.timerDurationMin !== 'number' || c.timerDurationMin < 1) c.timerDurationMin = 7;
+                if (typeof c.timerDurationSec !== 'number' || c.timerDurationSec < 0 || c.timerDurationSec > 59) c.timerDurationSec = 0;
                 if (typeof c.timerAlarmFired !== 'boolean') c.timerAlarmFired = false;
               });
               parsed.players.forEach(p => {
@@ -1076,8 +1087,10 @@
       }
 
       function getCourtDurationMs(court) {
-        const mins = (typeof court.timerDurationMin === 'number' && court.timerDurationMin >= 1) ? court.timerDurationMin : 7;
-        return mins * 60000;
+        const mins = (typeof court.timerDurationMin === 'number' && court.timerDurationMin >= 0) ? court.timerDurationMin : 7;
+        const secs = (typeof court.timerDurationSec === 'number' && court.timerDurationSec >= 0) ? court.timerDurationSec : 0;
+        const totalMs = (mins * 60 + secs) * 1000;
+        return totalMs > 0 ? totalMs : 7 * 60000;
       }
 
       function getCourtRemainingMs(court) {
@@ -3550,6 +3563,7 @@
             const mins = Math.min(99, Math.max(1, Number(document.getElementById('timer-min-input')?.value) || 7));
             if (c) {
               c.timerDurationMin = mins;
+              c.timerDurationSec = 0;
               c.timerAlarmFired = false;
               if (!c.timerRunning) c.timerAccum = 0;
             }
@@ -3815,6 +3829,21 @@
       });
 
       document.getElementById('next-round-btn').addEventListener('click', assignAllCourts);
+      document.getElementById('start-all-timers-btn').addEventListener('click', () => {
+        const now = Date.now();
+        state.courts.forEach(c => {
+          c.timerDurationMin = 7;
+          c.timerDurationSec = 15;
+          c.timerAccum = 0;
+          c.timerStartedAt = now;
+          c.timerRunning = true;
+          c.timerAlarmFired = false;
+        });
+        saveState();
+        renderAll();
+        if (activeRefereeCourtId) renderReferee();
+        showToast(t('toast_all_timers_started'));
+      });
       document.getElementById('clear-courts-btn').addEventListener('click', () => {
         state.courts.forEach(c => {
           c.slots = Array(c.format === 'singles' ? 2 : 4).fill(null);
