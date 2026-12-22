@@ -2,7 +2,7 @@
 <html lang="vi" class="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
   <title>Badminton Court Manager — Chia Sân Cầu Lông</title>
   <meta name="theme-color" content="#059669" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -483,6 +483,8 @@
           match_skipped: 'Đã bỏ qua tỉ số',
           match_label: 'Trận',
           clear_history: 'Xóa lịch sử',
+          history_show_all: 'Xem tất cả ({n}) ▾',
+          history_collapse: 'Thu gọn ▴',
           export_history: '📋 Lịch sử trận',
           referee_btn: 'Trọng tài',
           ref_title: 'Trọng tài — Sân {n}',
@@ -640,6 +642,8 @@
           match_skipped: 'スコアなし',
           match_label: '試合',
           clear_history: '履歴クリア',
+          history_show_all: 'すべて表示 ({n}) ▾',
+          history_collapse: '折りたたむ ▴',
           export_history: '📋 試合履歴',
           referee_btn: '審判',
           ref_title: '審判 — コート {n}',
@@ -797,6 +801,8 @@
           match_skipped: 'No score recorded',
           match_label: 'Match',
           clear_history: 'Clear history',
+          history_show_all: 'Show all ({n}) ▾',
+          history_collapse: 'Collapse ▴',
           export_history: '📋 Match History',
           referee_btn: 'Umpire',
           ref_title: 'Umpire — Court {n}',
@@ -902,6 +908,7 @@
           level: p.level,
           gender: p.gender,
           games: 0,
+          priorityGames: 0,
           waitSeq: idx + 1,
           resting: false,
         }));
@@ -942,6 +949,7 @@
       let levelFilter = 'all';
       let searchQuery = '';
       let timerInterval = null;
+      const expandedHistoryCourts = new Set();
 
       function loadState() {
         try {
@@ -967,7 +975,10 @@
                 if (typeof c.timerDurationMin !== 'number' || c.timerDurationMin < 1) c.timerDurationMin = 7;
                 if (typeof c.timerAlarmFired !== 'boolean') c.timerAlarmFired = false;
               });
-              parsed.players.forEach(p => { if (p.gender !== 'M' && p.gender !== 'F') p.gender = 'M'; });
+              parsed.players.forEach(p => {
+                if (p.gender !== 'M' && p.gender !== 'F') p.gender = 'M';
+                if (typeof p.priorityGames !== 'number') p.priorityGames = p.games || 0;
+              });
               if (!['free', 'same_level', 'balanced', 'mixed'].includes(parsed.mode)) {
                 parsed.mode = 'free';
               }
@@ -1091,7 +1102,7 @@
         const onCourt = getOnCourtSet();
         return state.players
           .filter(p => !p.resting && !onCourt.has(p.id))
-          .sort((a, b) => (a.games - b.games) || (a.waitSeq - b.waitSeq) || (a.num - b.num));
+          .sort((a, b) => (getPriorityGames(a) - getPriorityGames(b)) || (a.waitSeq - b.waitSeq) || (a.num - b.num));
       }
 
       function getRestingPlayers() {
@@ -1106,10 +1117,14 @@
         return level;
       }
 
-      function getNewPlayerInitialGames() {
+      function getPriorityGames(p) {
+        return (typeof p.priorityGames === 'number') ? p.priorityGames : (p.games || 0);
+      }
+
+      function getNewPlayerPriorityGames() {
         if (state.players.length === 0) return 0;
-        const minGames = Math.min(...state.players.map(p => p.games || 0));
-        return Math.max(0, minGames - 1);
+        const minPg = Math.min(...state.players.map(p => getPriorityGames(p)));
+        return Math.max(0, minPg - 1);
       }
 
       function resizeCourtSlots(court, newFormat) {
@@ -1154,13 +1169,13 @@
             const partner = candMap.get(partnerId);
             used.add(p.id);
             used.add(partner.id);
-            const gamesAvg = (p.games + partner.games) / 2;
+            const gamesAvg = (getPriorityGames(p) + getPriorityGames(partner)) / 2;
             const waitMin = Math.min(p.waitSeq, partner.waitSeq);
             const strength = (getEffectiveStrength(p.level) + getEffectiveStrength(partner.level)) / 2;
             units.push({ members: [p, partner], size: 2, gamesAvg, waitMin, strength, isPair: true });
           } else {
             used.add(p.id);
-            units.push({ members: [p], size: 1, gamesAvg: p.games, waitMin: p.waitSeq, strength: getEffectiveStrength(p.level), isPair: false });
+            units.push({ members: [p], size: 1, gamesAvg: getPriorityGames(p), waitMin: p.waitSeq, strength: getEffectiveStrength(p.level), isPair: false });
           }
         }
         units.sort((a, b) => (a.gamesAvg - b.gamesAvg) || (a.waitMin - b.waitMin));
@@ -1169,9 +1184,9 @@
 
       function pickMixedDoubles(candidates, mode) {
         const males = candidates.filter(p => p.gender !== 'F')
-          .sort((a, b) => (a.games - b.games) || (a.waitSeq - b.waitSeq));
+          .sort((a, b) => (getPriorityGames(a) - getPriorityGames(b)) || (a.waitSeq - b.waitSeq));
         const females = candidates.filter(p => p.gender === 'F')
-          .sort((a, b) => (a.games - b.games) || (a.waitSeq - b.waitSeq));
+          .sort((a, b) => (getPriorityGames(a) - getPriorityGames(b)) || (a.waitSeq - b.waitSeq));
 
         if (males.length < 2 || females.length < 2) {
           // Not enough of one gender for strict 2M+2F: place what we have first, then fill fairly
@@ -1179,7 +1194,7 @@
           const fPick = females.slice(0, 2);
           const used = new Set([...mPick, ...fPick].map(p => p.id));
           const extra = candidates.filter(p => !used.has(p.id))
-            .sort((a, b) => (a.games - b.games) || (a.waitSeq - b.waitSeq));
+            .sort((a, b) => (getPriorityGames(a) - getPriorityGames(b)) || (a.waitSeq - b.waitSeq));
           const all = [...mPick, ...fPick, ...extra].slice(0, 4);
           return [all[0]?.id || null, all[2]?.id || null, all[1]?.id || null, all[3]?.id || null];
         }
@@ -1190,12 +1205,12 @@
           const mRest = males.slice(1).sort((a, b) =>
             (Math.abs(getEffectiveStrength(a.level) - getEffectiveStrength(anchor.level)) -
              Math.abs(getEffectiveStrength(b.level) - getEffectiveStrength(anchor.level))) ||
-            (a.games - b.games) || (a.waitSeq - b.waitSeq)
+            (getPriorityGames(a) - getPriorityGames(b)) || (a.waitSeq - b.waitSeq)
           );
           const fSorted = [...females].sort((a, b) =>
             (Math.abs(getEffectiveStrength(a.level) - getEffectiveStrength(anchor.level)) -
              Math.abs(getEffectiveStrength(b.level) - getEffectiveStrength(anchor.level))) ||
-            (a.games - b.games) || (a.waitSeq - b.waitSeq)
+            (getPriorityGames(a) - getPriorityGames(b)) || (a.waitSeq - b.waitSeq)
           );
           mPick = [anchor, mRest[0]];
           fPick = [fSorted[0], fSorted[1]];
@@ -1224,13 +1239,13 @@
 
         // Singles: pairs cannot stay together on a 1-person team
         if (cap === 2) {
-          const sorted = [...candidates].sort((a, b) => (a.games - b.games) || (a.waitSeq - b.waitSeq));
+          const sorted = [...candidates].sort((a, b) => (getPriorityGames(a) - getPriorityGames(b)) || (a.waitSeq - b.waitSeq));
           if (mode === 'same_level' && sorted.length > 2) {
             const anchor = sorted[0];
             const rest = sorted.slice(1).sort((a, b) =>
               (Math.abs(getEffectiveStrength(a.level) - getEffectiveStrength(anchor.level)) -
                Math.abs(getEffectiveStrength(b.level) - getEffectiveStrength(anchor.level))) ||
-              (a.games - b.games) || (a.waitSeq - b.waitSeq)
+              (getPriorityGames(a) - getPriorityGames(b)) || (a.waitSeq - b.waitSeq)
             );
             return [anchor.id, rest[0]?.id || null];
           }
@@ -1336,7 +1351,7 @@
           const usedIds = new Set(chosen.flatMap(u => u.members.map(m => m.id)));
           const extras = candidates
             .filter(p => !usedIds.has(p.id))
-            .sort((a, b) => (a.games - b.games) || (a.waitSeq - b.waitSeq));
+            .sort((a, b) => (getPriorityGames(a) - getPriorityGames(b)) || (a.waitSeq - b.waitSeq));
           for (const p of extras) {
             if (slotsLeft <= 0) break;
             chosen.push({ members: [p], size: 1, strength: getEffectiveStrength(p.level), isPair: false });
@@ -1422,6 +1437,7 @@
               const p = getPlayer(pid);
               if (p) {
                 p.games += 1;
+                p.priorityGames = getPriorityGames(p) + 1;
                 p.waitSeq = state.seqCounter++;
               }
             });
@@ -1453,7 +1469,7 @@
             const tempUsed = new Set(picked.filter(Boolean));
             const extraPool = state.players
               .filter(p => !p.resting && !assignedIds.has(p.id) && !tempUsed.has(p.id))
-              .sort((a, b) => (a.games - b.games) || (a.waitSeq - b.waitSeq));
+              .sort((a, b) => (getPriorityGames(a) - getPriorityGames(b)) || (a.waitSeq - b.waitSeq));
             let exIdx = 0;
             for (let sIdx = 0; sIdx < cap; sIdx++) {
               if (!picked[sIdx] && exIdx < extraPool.length) {
@@ -1473,7 +1489,7 @@
           let openPool = state.players.filter(p => !p.resting && !assignedIds.has(p.id));
           openPool.sort((a, b) =>
             (getEffectiveStrength(a.level) - getEffectiveStrength(b.level)) ||
-            (a.games - b.games) || (a.waitSeq - b.waitSeq)
+            (getPriorityGames(a) - getPriorityGames(b)) || (a.waitSeq - b.waitSeq)
           );
           for (const court of openCourts) {
             const cap = court.format === 'singles' ? 2 : 4;
@@ -1522,7 +1538,7 @@
             const tempUsed = new Set(picked.filter(Boolean));
             const extraPool = state.players
               .filter(p => !p.resting && !onCourt.has(p.id) && !tempUsed.has(p.id))
-              .sort((a, b) => (a.games - b.games) || (a.waitSeq - b.waitSeq));
+              .sort((a, b) => (getPriorityGames(a) - getPriorityGames(b)) || (a.waitSeq - b.waitSeq));
             let exIdx = 0;
             for (let sIdx = 0; sIdx < cap; sIdx++) {
               if (!picked[sIdx] && exIdx < extraPool.length) {
@@ -1589,6 +1605,7 @@
           const p = getPlayer(pid);
           if (p) {
             p.games += 1;
+            p.priorityGames = getPriorityGames(p) + 1;
             p.waitSeq = state.seqCounter++;
           }
         });
@@ -1862,25 +1879,38 @@
                 </button>
               </div>
 
-              ${(c.history && c.history.length > 0) ? `
-                <!-- Court Match History (appended below) -->
-                <div class="px-3 py-2.5 bg-slate-50/90 dark:bg-slate-950/60 border-t border-slate-200/70 dark:border-slate-800 space-y-1.5">
-                  <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      ${t('history_title')} (${c.history.length})
-                    </span>
-                    <button data-action="clear-court-history" data-court="${c.id}"
-                      class="text-[10px] font-semibold text-slate-400 hover:text-rose-500 transition">
-                      ${t('clear_history')}
+              ${(c.history && c.history.length > 0) ? (() => {
+                const isExpanded = expandedHistoryCourts.has(c.id);
+                const visibleHist = isExpanded ? c.history : [c.history[c.history.length - 1]];
+                return `
+                <!-- Court Match History (latest by default, tap to expand all) -->
+                <div class="px-3 py-2 bg-slate-50/90 dark:bg-slate-950/60 border-t border-slate-200/70 dark:border-slate-800 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <button data-action="toggle-court-history" data-court="${c.id}"
+                      class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1 transition">
+                      <span>${t('history_title')} (${c.history.length})</span>
                     </button>
+                    <div class="flex items-center gap-2">
+                      ${c.history.length > 1 ? `
+                        <button data-action="toggle-court-history" data-court="${c.id}"
+                          class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline">
+                          ${isExpanded ? t('history_collapse') : t('history_show_all', { n: c.history.length })}
+                        </button>
+                      ` : ''}
+                      <button data-action="clear-court-history" data-court="${c.id}"
+                        class="text-[10px] font-semibold text-slate-400 hover:text-rose-500 transition">
+                        ${t('clear_history')}
+                      </button>
+                    </div>
                   </div>
-                  <div class="space-y-1 max-h-40 overflow-y-auto pr-0.5">
-                    ${c.history.map(h => {
+                  <div class="space-y-1 ${isExpanded ? 'max-h-56 overflow-y-auto pr-0.5' : ''}">
+                    ${visibleHist.map(h => {
                       const hasScore = !h.skipped && h.scoreA !== null && h.scoreB !== null;
                       const aWin = hasScore && h.scoreA > h.scoreB;
                       const bWin = hasScore && h.scoreB > h.scoreA;
                       return `
-                        <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 text-[11px] flex items-center justify-between gap-2">
+                        <div data-action="${c.history.length > 1 ? 'toggle-court-history' : ''}" data-court="${c.id}"
+                          class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 text-[11px] flex items-center justify-between gap-2 ${c.history.length > 1 ? 'cursor-pointer' : ''}">
                           <div class="min-w-0 flex-1 space-y-0.5">
                             <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
                               <span class="font-bold">#${h.num}</span>
@@ -1905,7 +1935,8 @@
                     }).join('')}
                   </div>
                 </div>
-              ` : ''}
+              `;
+              })() : ''}
             </div>
           `;
         }
@@ -2458,6 +2489,7 @@
             const p = getPlayer(pid);
             if (p) {
               p.games += 1;
+              p.priorityGames = getPriorityGames(p) + 1;
               p.waitSeq = state.seqCounter++;
             }
           });
@@ -3273,10 +3305,17 @@
             return;
           }
           if (act === 'open-group-modal') return openGroupModal(courtId);
+          if (act === 'toggle-court-history') {
+            if (expandedHistoryCourts.has(courtId)) expandedHistoryCourts.delete(courtId);
+            else expandedHistoryCourts.add(courtId);
+            renderCourts();
+            return;
+          }
           if (act === 'clear-court-history') {
             const c = state.courts.find(x => x.id === courtId);
             if (c) {
               c.history = [];
+              expandedHistoryCourts.delete(courtId);
               saveState();
               renderCourts();
             }
@@ -3326,7 +3365,8 @@
               name,
               level,
               gender,
-              games: getNewPlayerInitialGames(),
+              games: 0,
+              priorityGames: getNewPlayerPriorityGames(),
               waitSeq: state.seqCounter++,
               resting: false,
             };
@@ -3363,7 +3403,10 @@
               if (newName) p.name = newName;
               p.gender = document.getElementById('edit-p-gender').value === 'F' ? 'F' : 'M';
               p.level = Number(document.getElementById('edit-p-level').value) || 0;
-              p.games = Math.max(0, Number(document.getElementById('edit-p-games').value) || 0);
+              const newGames = Math.max(0, Number(document.getElementById('edit-p-games').value) || 0);
+              const delta = newGames - (p.games || 0);
+              p.games = newGames;
+              p.priorityGames = Math.max(0, getPriorityGames(p) + delta);
             }
             saveState(); closeModal(); renderAll(); showToast(t('toast_saved'));
             return;
@@ -3455,7 +3498,7 @@
           const countEl = document.getElementById('bulk-count-input');
           const defaultGender = document.getElementById('bulk-gender-select')?.value === 'F' ? 'F' : 'M';
           const requested = Math.max(0, Number(countEl?.value) || 0);
-          const initGames = getNewPlayerInitialGames();
+          const initPriority = getNewPlayerPriorityGames();
           let added = 0;
           for (let i = 0; i < requested; i++) {
             if (state.players.length >= MAX_PLAYERS) {
@@ -3470,7 +3513,8 @@
               name,
               level: 0,
               gender: defaultGender,
-              games: initGames,
+              games: 0,
+              priorityGames: initPriority,
               waitSeq: state.seqCounter++,
               resting: false,
             });
@@ -3597,7 +3641,8 @@
           name,
           level,
           gender,
-          games: getNewPlayerInitialGames(),
+          games: 0,
+          priorityGames: getNewPlayerPriorityGames(),
           waitSeq: state.seqCounter++,
           resting: false,
         });
@@ -3637,7 +3682,7 @@
       document.getElementById('shuffle-players-btn').addEventListener('click', shuffleQueueOrder);
 
       document.getElementById('reset-games-btn').addEventListener('click', () => {
-        state.players.forEach(p => { p.games = 0; });
+        state.players.forEach(p => { p.games = 0; p.priorityGames = 0; });
         state.round = 0;
         saveState();
         renderAll();
