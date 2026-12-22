@@ -175,23 +175,18 @@
           </button>
         </div>
 
-        <!-- Default Queue Priority Note -->
-        <div class="flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-          <i data-lucide="clock" class="w-3 h-3 shrink-0"></i>
-          <span data-i18n="queue_rule_hint">Mặc định ưu tiên người chờ lâu nhất &amp; đánh ít trận nhất cho cả 3 chế độ.</span>
-        </div>
+      </div>
 
-        <!-- Action Buttons -->
-        <div class="flex items-center gap-2">
-          <button id="next-round-btn" class="flex-1 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition">
-            <i data-lucide="shuffle" class="w-4 h-4"></i>
-            <span data-i18n="next_round">Chia lượt tiếp theo</span>
-          </button>
-          <button id="clear-courts-btn" class="h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition" data-i18n-title="clear_courts">
-            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-            <span class="hidden sm:inline" data-i18n="clear_courts">Trống sân</span>
-          </button>
-        </div>
+      <!-- Sticky Floating Next Round Action Bar -->
+      <div class="sticky top-[60px] z-20 flex items-center gap-2 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-md py-1.5 -mx-1 px-1 rounded-2xl">
+        <button id="next-round-btn" class="flex-1 h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md transition">
+          <i data-lucide="shuffle" class="w-4 h-4"></i>
+          <span data-i18n="next_round">Chia lượt tiếp theo</span>
+        </button>
+        <button id="clear-courts-btn" class="h-11 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold flex items-center gap-1.5 shadow-sm transition" data-i18n-title="clear_courts">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span class="hidden sm:inline" data-i18n="clear_courts">Trống sân</span>
+        </button>
       </div>
 
       <!-- Courts Grid -->
@@ -205,8 +200,11 @@
             <h2 class="text-sm font-bold" data-i18n="waiting_title">Hàng chờ</h2>
             <span id="waiting-count" class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">0</span>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400" data-i18n="waiting_hint">Ưu tiên ít trận & chờ lâu</span>
+          <div class="flex items-center gap-1.5">
+            <button id="waiting-add-player-btn" class="h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 transition">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+              <span data-i18n="add_btn">Thêm</span>
+            </button>
             <button id="shuffle-queue-btn" class="h-7 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-300 text-[11px] font-bold flex items-center gap-1 transition">
               <i data-lucide="dices" class="w-3.5 h-3.5"></i>
               <span data-i18n="shuffle_queue_btn">Xáo trộn</span>
@@ -250,11 +248,29 @@
           </select>
           <button type="submit" class="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shrink-0 transition" data-i18n="add_btn">Thêm</button>
         </form>
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-          <button id="open-bulk-btn" class="h-8 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 flex items-center gap-1.5 transition">
-            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
-            <span data-i18n="bulk_paste_btn">Nhập nhiều (LV0)</span>
-          </button>
+        <!-- Inline Bulk Add by Count (Default 6 with - / + buttons) -->
+        <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0" data-i18n="bulk_paste_btn">Nhập nhiều (LV0)</span>
+            <div class="flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl p-0.5 shrink-0">
+              <button type="button" id="inline-bulk-dec" class="w-9 h-9 rounded-lg flex items-center justify-center text-lg font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition">−</button>
+              <input id="inline-bulk-count" type="number" min="1" max="99" inputmode="numeric" value="6"
+                class="w-12 h-9 text-center text-base font-extrabold bg-transparent outline-none tabular-nums" />
+              <button type="button" id="inline-bulk-inc" class="w-9 h-9 rounded-lg flex items-center justify-center text-lg font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition">+</button>
+            </div>
+            <select id="inline-bulk-gender" class="h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold outline-none shrink-0">
+              <option value="M">♂</option>
+              <option value="F">♀</option>
+            </select>
+            <button type="button" id="inline-bulk-submit" class="flex-1 min-w-[110px] h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shrink-0 transition" data-i18n="bulk_import_btn">Tạo thành viên</button>
+          </div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+            <span data-i18n="bulk_preview_label">Xem trước tên:</span>
+            <span id="inline-bulk-preview" class="font-bold text-emerald-700 dark:text-emerald-400 ml-1"></span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
           <div class="flex flex-wrap items-center gap-2 shrink-0">
             <button id="shuffle-players-btn" class="h-8 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-300 flex items-center gap-1 transition">
               <i data-lucide="dices" class="w-3.5 h-3.5"></i>
@@ -290,6 +306,7 @@
 
       <!-- Player List -->
       <div id="players-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+      <div id="players-expand-wrap" class="hidden"></div>
     </section>
 
     <!-- TAB: PAIRS & GROUPS -->
@@ -485,12 +502,13 @@
           clear_history: 'Xóa lịch sử',
           history_show_all: 'Xem tất cả ({n}) ▾',
           history_collapse: 'Thu gọn ▴',
+          players_show_all: 'Xem tất cả ({n} thành viên) ▾',
+          players_collapse: 'Thu gọn (5 gần nhất) ▴',
           export_history: '📋 Lịch sử trận',
           referee_btn: 'Trọng tài',
           ref_title: 'Trọng tài — Sân {n}',
           ref_undo: 'Hoàn tác',
           ref_swap: 'Đổi sân',
-          ref_let: 'Đánh lại (Let)',
           ref_yellow: 'Thẻ vàng',
           ref_red: 'Thẻ đỏ (+1)',
           ref_reset_set: 'Reset hiệp',
@@ -508,7 +526,6 @@
           ref_match_point: 'MATCH POINT',
           ref_winner: 'THẮNG',
           ref_interval: 'NGHỈ GIỮA HIỆP (11Đ)',
-          ref_let_toast: 'LET — Đánh lại pha cầu',
           ref_yellow_toast: 'Thẻ vàng cảnh cáo: {team}',
           ref_red_toast: 'Thẻ đỏ (+1 điểm đối thủ): {team}',
           ref_sound: 'Tiếng bíp & báo động',
@@ -644,12 +661,13 @@
           clear_history: '履歴クリア',
           history_show_all: 'すべて表示 ({n}) ▾',
           history_collapse: '折りたたむ ▴',
+          players_show_all: 'すべて表示 ({n}名) ▾',
+          players_collapse: '折りたたむ（直近5名） ▴',
           export_history: '📋 試合履歴',
           referee_btn: '審判',
           ref_title: '審判 — コート {n}',
           ref_undo: '戻す',
           ref_swap: 'コート交代',
-          ref_let: 'レット',
           ref_yellow: 'イエロー',
           ref_red: 'レッド(+1)',
           ref_reset_set: 'ゲームリセット',
@@ -667,7 +685,6 @@
           ref_match_point: 'マッチポイント',
           ref_winner: '勝利',
           ref_interval: 'インターバル (11点)',
-          ref_let_toast: 'レット — やり直し',
           ref_yellow_toast: 'イエローカード警告: {team}',
           ref_red_toast: 'レッドカード (相手+1点): {team}',
           ref_sound: 'ビープ音・アラーム',
@@ -803,12 +820,13 @@
           clear_history: 'Clear history',
           history_show_all: 'Show all ({n}) ▾',
           history_collapse: 'Collapse ▴',
+          players_show_all: 'Show all ({n} players) ▾',
+          players_collapse: 'Show latest 5 ▴',
           export_history: '📋 Match History',
           referee_btn: 'Umpire',
           ref_title: 'Umpire — Court {n}',
           ref_undo: 'Undo',
           ref_swap: 'Swap Sides',
-          ref_let: 'Let',
           ref_yellow: 'Yellow Card',
           ref_red: 'Red Card (+1)',
           ref_reset_set: 'Reset Game',
@@ -826,7 +844,6 @@
           ref_match_point: 'MATCH POINT',
           ref_winner: 'WIN',
           ref_interval: 'INTERVAL (11 PTS)',
-          ref_let_toast: 'LET — Replay rally',
           ref_yellow_toast: 'Yellow card warning: {team}',
           ref_red_toast: 'Red card (+1 opp pt): {team}',
           ref_sound: 'Beep & Alarm',
@@ -951,6 +968,7 @@
       let searchQuery = '';
       let timerInterval = null;
       const expandedHistoryCourts = new Set();
+      let showAllPlayers = false;
 
       function loadState() {
         try {
@@ -1759,18 +1777,18 @@
           : '';
         return `
           <button data-action="edit-slot" data-court="${courtId}" data-slot="${slotIdx}"
-            class="w-full min-h-[68px] sm:min-h-[76px] rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-white dark:hover:bg-slate-900 text-slate-900 dark:text-slate-100 px-2 py-1.5 shadow-sm flex flex-col justify-between transition active:scale-[0.98]">
+            class="w-full min-h-[82px] sm:min-h-[96px] rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-white dark:hover:bg-slate-900 text-slate-900 dark:text-slate-100 px-1.5 py-1.5 shadow-sm flex flex-col justify-between transition active:scale-[0.98]">
             <div class="flex items-center justify-between gap-1 w-full">
               ${genderBadgeHtml(p.gender)}
               <div class="flex items-center gap-1">
                 ${pairDot}
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${LEVEL_BADGE_CLASSES[p.level]}">LV${p.level}</span>
+                <span class="text-[9px] sm:text-[10px] font-bold px-1 py-0.5 rounded-md ${LEVEL_BADGE_CLASSES[p.level]}">LV${p.level}</span>
                 <span class="text-[10px] font-bold text-slate-400 tabular-nums">${p.games}</span>
               </div>
             </div>
-            <div class="flex-1 flex flex-col items-center justify-center w-full px-1 py-0.5 text-center leading-tight">
-              <span class="text-[11px] sm:text-xs font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">#${formatNum(p.num)}</span>
-              <span class="text-sm sm:text-lg font-black truncate max-w-full tracking-tight">${escapeHtml(p.name)}</span>
+            <div class="flex-1 flex flex-col items-center justify-center w-full px-0.5 text-center leading-none gap-0.5">
+              <span class="text-xs sm:text-sm font-black text-emerald-700 dark:text-emerald-400 tabular-nums">#${formatNum(p.num)}</span>
+              <span class="text-lg sm:text-2xl font-black truncate max-w-full tracking-tight">${escapeHtml(p.name)}</span>
             </div>
           </button>
         `;
@@ -2002,8 +2020,30 @@
         `).join('');
       }
 
+      function updateInlineBulkPreview() {
+        const previewEl = document.getElementById('inline-bulk-preview');
+        const countEl = document.getElementById('inline-bulk-count');
+        if (!previewEl || !countEl) return;
+        const maxCanAdd = Math.max(0, MAX_PLAYERS - state.players.length);
+        const count = Math.min(maxCanAdd, Math.max(0, Number(countEl.value) || 0));
+        if (count === 0) {
+          previewEl.textContent = '-';
+          return;
+        }
+        const startNum = state.nextPlayerNum;
+        const names = [];
+        for (let i = 0; i < Math.min(count, 8); i++) {
+          names.push(generateAutoName(startNum + i));
+        }
+        if (count > 8) {
+          names.push('...', generateAutoName(startNum + count - 1));
+        }
+        previewEl.textContent = names.join(', ');
+      }
+
       function renderPlayers() {
         document.getElementById('player-capacity-badge').textContent = `${state.players.length} / ${MAX_PLAYERS}`;
+        updateInlineBulkPreview();
         document.querySelectorAll('.lfilter-btn').forEach(btn => {
           const active = btn.dataset.lfilter === levelFilter;
           btn.className = `lfilter-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${
@@ -2021,12 +2061,35 @@
           .sort((a, b) => a.num - b.num);
 
         const list = document.getElementById('players-list');
+        const expandWrap = document.getElementById('players-expand-wrap');
         if (filtered.length === 0) {
           list.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-slate-400">${t('no_players_match')}</div>`;
+          if (expandWrap) { expandWrap.classList.add('hidden'); expandWrap.innerHTML = ''; }
           return;
         }
 
-        list.innerHTML = filtered.map(p => {
+        const isFiltering = (levelFilter !== 'all') || (q.length > 0);
+        const shouldCollapse = !isFiltering && !showAllPlayers && filtered.length > 5;
+        const visiblePlayers = shouldCollapse
+          ? [...filtered].sort((a, b) => b.num - a.num).slice(0, 5)
+          : filtered;
+
+        if (expandWrap) {
+          if (!isFiltering && filtered.length > 5) {
+            expandWrap.classList.remove('hidden');
+            expandWrap.innerHTML = `
+              <button data-action="toggle-show-all-players"
+                class="w-full h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-xs font-bold text-emerald-700 dark:text-emerald-400 transition">
+                ${showAllPlayers ? t('players_collapse') : t('players_show_all', { n: filtered.length })}
+              </button>
+            `;
+          } else {
+            expandWrap.classList.add('hidden');
+            expandWrap.innerHTML = '';
+          }
+        }
+
+        list.innerHTML = visiblePlayers.map(p => {
           const pair = getPairOf(p.id);
           const partner = pair ? getPlayer(pair.a === p.id ? pair.b : pair.a) : null;
           const isPlaying = onCourt.has(p.id);
@@ -2690,10 +2753,9 @@
 
           <!-- Bottom Referee Controls -->
           <div class="px-3 sm:px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0 safe-pb">
-            <div class="max-w-5xl mx-auto grid grid-cols-4 sm:grid-cols-5 gap-2">
+            <div class="max-w-5xl mx-auto grid grid-cols-3 sm:grid-cols-4 gap-2">
               <button data-ref-act="undo" class="h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center gap-1">↶ ${t('ref_undo')}</button>
               <button data-ref-act="swap" class="h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold flex items-center justify-center gap-1">⇄ ${t('ref_swap')}</button>
-              <button data-ref-act="let" class="h-10 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-xs font-bold">${t('ref_let')}</button>
               <button data-ref-act="reset-set" class="hidden sm:flex h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold items-center justify-center">${t('ref_reset_set')}</button>
               <button data-ref-act="save-finish" class="h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">${t('ref_save_finish')}</button>
             </div>
@@ -3154,7 +3216,6 @@
             }
             saveState(); renderReferee(); return;
           }
-          if (act === 'let') { playRefBeep(440, 0.14, 'sine'); showToast(t('ref_let_toast'), 'info'); return; }
           if (act === 'card-y') {
             if (side === 'A') rs.cardsA.y += 1; else rs.cardsB.y += 1;
             showToast(t('ref_yellow_toast', { team: side === 'A' ? t('team_a') : t('team_b') }), 'info');
@@ -3302,6 +3363,8 @@
                   c.slots = c.slots.map(id => id === p.id ? null : id);
                 });
               } else {
+                // Returning from rest: prioritize for 1 next match, then align priorityGames to maxPg
+                p.newcomerBoost = 1;
                 p.waitSeq = state.seqCounter++;
               }
               saveState();
@@ -3317,6 +3380,11 @@
             return;
           }
           if (act === 'open-group-modal') return openGroupModal(courtId);
+          if (act === 'toggle-show-all-players') {
+            showAllPlayers = !showAllPlayers;
+            renderPlayers();
+            return;
+          }
           if (act === 'toggle-court-history') {
             if (expandedHistoryCourts.has(courtId)) expandedHistoryCourts.delete(courtId);
             else expandedHistoryCourts.add(courtId);
@@ -3357,6 +3425,31 @@
               c.slots[slotIdx] = null;
             }
             saveState(); closeModal(); renderAll();
+            return;
+          }
+          if (act === 'quick-add-waiting') {
+            const name = (document.getElementById('quick-slot-name')?.value || '').trim();
+            if (!name) return;
+            if (state.players.length >= MAX_PLAYERS) {
+              showToast(t('toast_max_players'), 'error');
+              return;
+            }
+            const gender = document.getElementById('quick-slot-gender')?.value === 'F' ? 'F' : 'M';
+            const level = Number(document.getElementById('quick-slot-level')?.value) || 0;
+            state.players.push({
+              id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              num: state.nextPlayerNum++,
+              name,
+              level,
+              gender,
+              games: 0,
+              priorityGames: 0,
+              newcomerBoost: getNewPlayerBoost(1),
+              waitSeq: state.seqCounter++,
+              resting: false,
+            });
+            saveState(); closeModal(); renderAll();
+            showToast(t('toast_added'));
             return;
           }
           if (act === 'open-quick-add') {
@@ -3609,7 +3702,92 @@
       });
 
       document.getElementById('open-share-btn').addEventListener('click', openShareModal);
-      document.getElementById('open-bulk-btn').addEventListener('click', openBulkModal);
+      const waitingAddBtn = document.getElementById('waiting-add-player-btn');
+      if (waitingAddBtn) {
+        waitingAddBtn.addEventListener('click', () => {
+          openModal(`
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold">${t('add_player_title')}</h3>
+                <button data-close-modal class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">✕</button>
+              </div>
+              <div class="space-y-2.5">
+                <input id="quick-slot-name" type="text" maxlength="28" autofocus
+                  class="w-full h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none focus:ring-2 focus:ring-emerald-500"
+                  placeholder="${escapeHtml(t('player_name_ph'))}" />
+                <div class="grid grid-cols-2 gap-2">
+                  <select id="quick-slot-gender" class="h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold outline-none">
+                    <option value="M">♂ ${t('gender_m')}</option>
+                    <option value="F">♀ ${t('gender_f')}</option>
+                  </select>
+                  <select id="quick-slot-level" class="h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none">
+                    ${[0,1,2,3,4].map(lv => `<option value="${lv}">${lvLabel(lv)}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="flex justify-end gap-2">
+                <button data-close-modal class="h-10 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">${t('cancel')}</button>
+                <button data-modal-act="quick-add-waiting" class="h-10 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">${t('add_btn')}</button>
+              </div>
+            </div>
+          `);
+          setTimeout(() => document.getElementById('quick-slot-name')?.focus(), 50);
+        });
+      }
+
+      const ibDec = document.getElementById('inline-bulk-dec');
+      const ibInc = document.getElementById('inline-bulk-inc');
+      const ibCount = document.getElementById('inline-bulk-count');
+      const ibSubmit = document.getElementById('inline-bulk-submit');
+      if (ibDec && ibCount) {
+        ibDec.addEventListener('click', () => {
+          ibCount.value = Math.max(1, (Number(ibCount.value) || 6) - 1);
+          updateInlineBulkPreview();
+        });
+      }
+      if (ibInc && ibCount) {
+        ibInc.addEventListener('click', () => {
+          const maxAdd = Math.max(1, MAX_PLAYERS - state.players.length);
+          ibCount.value = Math.min(maxAdd, (Number(ibCount.value) || 6) + 1);
+          updateInlineBulkPreview();
+        });
+      }
+      if (ibCount) {
+        ibCount.addEventListener('input', updateInlineBulkPreview);
+      }
+      if (ibSubmit && ibCount) {
+        ibSubmit.addEventListener('click', () => {
+          const defaultGender = document.getElementById('inline-bulk-gender')?.value === 'F' ? 'F' : 'M';
+          const requested = Math.max(0, Number(ibCount.value) || 0);
+          if (requested <= 0) return;
+          const initBoost = getNewPlayerBoost(Math.min(requested, MAX_PLAYERS - state.players.length));
+          let added = 0;
+          for (let i = 0; i < requested; i++) {
+            if (state.players.length >= MAX_PLAYERS) {
+              showToast(t('toast_max_players'), 'error');
+              break;
+            }
+            const num = state.nextPlayerNum++;
+            const name = generateAutoName(num);
+            state.players.push({
+              id: 'p_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
+              num,
+              name,
+              level: 0,
+              gender: defaultGender,
+              games: 0,
+              priorityGames: 0,
+              newcomerBoost: initBoost,
+              waitSeq: state.seqCounter++,
+              resting: false,
+            });
+            added++;
+          }
+          saveState();
+          renderAll();
+          if (added > 0) showToast(t('toast_bulk_added', { n: added }));
+        });
+      }
 
       document.getElementById('court-dec').addEventListener('click', () => {
         if (state.courtCount > 1) {
