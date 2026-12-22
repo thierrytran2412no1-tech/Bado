@@ -196,6 +196,9 @@
       <!-- Courts Grid -->
       <div id="courts-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
 
+      <!-- Consolidated Match History (Collapsed by default) -->
+      <div id="all-history-panel" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden"></div>
+
       <!-- Waiting Queue Drawer Card -->
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
         <div class="flex items-center justify-between mb-2.5">
@@ -506,6 +509,10 @@
           match_skipped: 'Đã bỏ qua tỉ số',
           match_label: 'Trận',
           clear_history: 'Xóa lịch sử',
+          history_all_courts: 'Tất cả sân',
+          history_empty: 'Chưa có lịch sử trận đấu nào',
+          history_latest: 'Gần nhất',
+          history_clear_all: 'Xóa tất cả',
           history_show_all: 'Xem tất cả ({n}) ▾',
           history_collapse: 'Thu gọn ▴',
           players_show_all: 'Xem tất cả ({n} thành viên) ▾',
@@ -667,6 +674,10 @@
           match_skipped: 'スコアなし',
           match_label: '試合',
           clear_history: '履歴クリア',
+          history_all_courts: '全コート',
+          history_empty: '試合履歴はまだありません',
+          history_latest: '最新',
+          history_clear_all: 'すべて消去',
           history_show_all: 'すべて表示 ({n}) ▾',
           history_collapse: '折りたたむ ▴',
           players_show_all: 'すべて表示 ({n}名) ▾',
@@ -828,6 +839,10 @@
           match_skipped: 'No score recorded',
           match_label: 'Match',
           clear_history: 'Clear history',
+          history_all_courts: 'All courts',
+          history_empty: 'No match history yet',
+          history_latest: 'Latest',
+          history_clear_all: 'Clear all',
           history_show_all: 'Show all ({n}) ▾',
           history_collapse: 'Collapse ▴',
           players_show_all: 'Show all ({n} players) ▾',
@@ -1487,6 +1502,7 @@
               scoreB: null,
               skipped: true,
               duration,
+              ts: Date.now(),
             });
             playedIds.forEach(pid => {
               const p = getPlayer(pid);
@@ -1650,6 +1666,7 @@
           scoreB: skipped ? null : scoreB,
           skipped: !!skipped,
           duration,
+          ts: Date.now(),
         });
 
         playedIds.forEach(pid => {
@@ -1817,6 +1834,127 @@
         `;
       }
 
+      function getHistTs(h) {
+        if (typeof h.ts === 'number' && h.ts > 0) return h.ts;
+        const m = String(h.id || '').match(/^h_(\d+)/);
+        return m ? Number(m[1]) : 0;
+      }
+
+      function formatClockTime(ts) {
+        if (!ts) return '';
+        const d = new Date(ts);
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function renderAllHistory() {
+        const panel = document.getElementById('all-history-panel');
+        if (!panel) return;
+        const entries = [];
+        const courtCounts = new Map();
+        state.courts.forEach(c => {
+          if (Array.isArray(c.history) && c.history.length > 0) {
+            courtCounts.set(c.id, c.history.length);
+            c.history.forEach(h => entries.push({ courtId: c.id, ...h, _ts: getHistTs(h) }));
+          }
+        });
+        entries.sort((a, b) => (b._ts - a._ts) || (b.num - a.num));
+
+        if (allHistoryFilter !== 'all' && !courtCounts.has(Number(allHistoryFilter))) {
+          allHistoryFilter = 'all';
+        }
+        const filtered = allHistoryFilter === 'all'
+          ? entries
+          : entries.filter(e => e.courtId === Number(allHistoryFilter));
+
+        const latest = entries[0] || null;
+        const latestHasScore = latest && !latest.skipped && latest.scoreA !== null && latest.scoreB !== null;
+        const latestChip = latest
+          ? `<span class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(t('history_latest'))}: <b class="text-slate-700 dark:text-slate-200">${t('court_label')} ${latest.courtId}</b>${latestHasScore ? ` · <b class="tabular-nums">${latest.scoreA}-${latest.scoreB}</b>` : ''}</span>`
+          : '';
+
+        const headerHtml = `
+          <button type="button" data-action="toggle-all-history"
+            class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
+              <h2 class="text-sm font-bold whitespace-nowrap">${t('history_title')}</h2>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300 tabular-nums shrink-0">${entries.length}</span>
+              ${!allHistoryOpen && latest ? `<span class="hidden sm:inline truncate ml-1">${latestChip}</span>` : ''}
+            </div>
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0">${allHistoryOpen ? '▴' : '▾'}</span>
+          </button>
+        `;
+
+        if (!allHistoryOpen) {
+          panel.innerHTML = headerHtml;
+          return;
+        }
+
+        const courtIds = Array.from(courtCounts.keys()).sort((a, b) => a - b);
+        const filterBar = entries.length > 0 ? `
+          <div class="px-3.5 pb-2 flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+              <button type="button" data-action="filter-all-history" data-hfilter="all"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
+                  allHistoryFilter === 'all'
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }">${t('history_all_courts')} (${entries.length})</button>
+              ${courtIds.map(cid => `
+                <button type="button" data-action="filter-all-history" data-hfilter="${cid}"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
+                    Number(allHistoryFilter) === cid
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  }">${t('court_label')} ${cid} (${courtCounts.get(cid)})</button>
+              `).join('')}
+            </div>
+            <button type="button" data-action="clear-filtered-history"
+              class="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline whitespace-nowrap shrink-0">
+              ${allHistoryFilter === 'all' ? t('history_clear_all') : `${t('clear_history')} (${t('court_label')} ${allHistoryFilter})`}
+            </button>
+          </div>
+        ` : '';
+
+        const listHtml = filtered.length === 0
+          ? `<div class="px-3.5 pb-3.5 text-xs text-slate-400 italic">${t('history_empty')}</div>`
+          : `
+            <div class="px-3.5 pb-3 space-y-1.5 max-h-72 overflow-y-auto">
+              ${filtered.map(h => {
+                const hasScore = !h.skipped && h.scoreA !== null && h.scoreB !== null;
+                const aWin = hasScore && h.scoreA > h.scoreB;
+                const bWin = hasScore && h.scoreB > h.scoreA;
+                const clk = formatClockTime(h._ts);
+                return `
+                  <div class="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800 text-xs flex items-center justify-between gap-2.5">
+                    <div class="min-w-0 flex-1 space-y-0.5">
+                      <div class="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
+                        <span class="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300 font-bold">${t('court_label')} ${h.courtId}</span>
+                        <span class="font-bold">#${h.num}</span>
+                        <span>${escapeHtml(h.duration || '00:00')}</span>
+                        ${clk ? `<span class="text-slate-400">· ${clk}</span>` : ''}
+                      </div>
+                      <div class="truncate ${aWin ? 'font-bold text-emerald-700 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-300'}">${escapeHtml(h.teamA)}</div>
+                      <div class="truncate ${bWin ? 'font-bold text-sky-700 dark:text-sky-400' : 'text-slate-700 dark:text-slate-300'}">${escapeHtml(h.teamB)}</div>
+                    </div>
+                    <div class="shrink-0 text-right tabular-nums">
+                      ${hasScore ? `
+                        <div class="text-xs font-extrabold px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700">
+                          <span class="${aWin ? 'text-emerald-600 dark:text-emerald-400' : ''}">${h.scoreA}</span>
+                          <span class="text-slate-400 mx-0.5">-</span>
+                          <span class="${bWin ? 'text-sky-600 dark:text-sky-400' : ''}">${h.scoreB}</span>
+                        </div>
+                      ` : `<span class="text-[10px] font-medium text-slate-400 italic">${t('match_skipped')}</span>`}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+
+        panel.innerHTML = headerHtml + `<div class="border-t border-slate-100 dark:border-slate-800 pt-2">` + filterBar + listHtml + `</div>`;
+      }
+
       function renderCourts() {
         document.getElementById('court-count-val').textContent = state.courtCount;
         document.querySelectorAll('.mode-btn').forEach(btn => {
@@ -1936,69 +2074,12 @@
                 </button>
               </div>
 
-              ${(c.history && c.history.length > 0) ? (() => {
-                const isExpanded = expandedHistoryCourts.has(c.id);
-                const visibleHist = isExpanded ? c.history : [c.history[c.history.length - 1]];
-                return `
-                <!-- Court Match History (latest by default, tap to expand all) -->
-                <div class="px-3 py-2 bg-slate-50/90 dark:bg-slate-950/60 border-t border-slate-200/70 dark:border-slate-800 space-y-1.5">
-                  <div class="flex items-center justify-between gap-2">
-                    <button data-action="toggle-court-history" data-court="${c.id}"
-                      class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1 transition">
-                      <span>${t('history_title')} (${c.history.length})</span>
-                    </button>
-                    <div class="flex items-center gap-2">
-                      ${c.history.length > 1 ? `
-                        <button data-action="toggle-court-history" data-court="${c.id}"
-                          class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline">
-                          ${isExpanded ? t('history_collapse') : t('history_show_all', { n: c.history.length })}
-                        </button>
-                      ` : ''}
-                      <button data-action="clear-court-history" data-court="${c.id}"
-                        class="text-[10px] font-semibold text-slate-400 hover:text-rose-500 transition">
-                        ${t('clear_history')}
-                      </button>
-                    </div>
-                  </div>
-                  <div class="space-y-1 ${isExpanded ? 'max-h-56 overflow-y-auto pr-0.5' : ''}">
-                    ${visibleHist.map(h => {
-                      const hasScore = !h.skipped && h.scoreA !== null && h.scoreB !== null;
-                      const aWin = hasScore && h.scoreA > h.scoreB;
-                      const bWin = hasScore && h.scoreB > h.scoreA;
-                      return `
-                        <div data-action="${c.history.length > 1 ? 'toggle-court-history' : ''}" data-court="${c.id}"
-                          class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 text-[11px] flex items-center justify-between gap-2 ${c.history.length > 1 ? 'cursor-pointer' : ''}">
-                          <div class="min-w-0 flex-1 space-y-0.5">
-                            <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
-                              <span class="font-bold">#${h.num}</span>
-                              <span>${escapeHtml(h.duration || '00:00')}</span>
-                            </div>
-                            <div class="truncate ${aWin ? 'font-bold text-emerald-700 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-300'}">${escapeHtml(h.teamA)}</div>
-                            <div class="truncate ${bWin ? 'font-bold text-sky-700 dark:text-sky-400' : 'text-slate-700 dark:text-slate-300'}">${escapeHtml(h.teamB)}</div>
-                          </div>
-                          <div class="shrink-0 text-right tabular-nums">
-                            ${hasScore ? `
-                              <div class="text-xs font-extrabold px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">
-                                <span class="${aWin ? 'text-emerald-600 dark:text-emerald-400' : ''}">${h.scoreA}</span>
-                                <span class="text-slate-400 mx-0.5">-</span>
-                                <span class="${bWin ? 'text-sky-600 dark:text-sky-400' : ''}">${h.scoreB}</span>
-                              </div>
-                            ` : `
-                              <span class="text-[10px] font-medium text-slate-400 italic">${t('match_skipped')}</span>
-                            `}
-                          </div>
-                        </div>
-                      `;
-                    }).join('')}
-                  </div>
-                </div>
-              `;
-              })() : ''}
             </div>
           `;
         }
 
         grid.innerHTML = html;
+        renderAllHistory();
 
         // Waiting list
         const waiting = getWaitingPlayers();
@@ -2221,6 +2302,8 @@
 
       // ---------- Referee / Umpire Scoreboard ----------
       let activeRefereeCourtId = null;
+      let allHistoryOpen = false;
+      let allHistoryFilter = 'all';
       let refSoundEnabled = true;
       let refVoiceEnabled = true;
 
@@ -2586,6 +2669,7 @@
             scoreB: finalB,
             skipped: false,
             duration,
+            ts: Date.now(),
           });
           playedIds.forEach(pid => {
             const p = getPlayer(pid);
@@ -2817,10 +2901,11 @@
                 class="w-full h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none focus:ring-2 focus:ring-emerald-500"
                 placeholder="${escapeHtml(t('player_name_ph'))}" />
               <div class="grid grid-cols-2 gap-2">
-                <select id="quick-slot-gender" class="h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold outline-none">
-                  <option value="M">♂ ${t('gender_m')}</option>
-                  <option value="F">♀ ${t('gender_f')}</option>
-                </select>
+                <input type="hidden" id="quick-slot-gender" value="M" />
+                <button type="button" id="quick-slot-gender-btn" class="h-10 px-3 rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300 text-sm font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="5"></circle><path d="M19 5l-5.4 5.4"></path><path d="M15 5h4v4"></path></svg>
+                  <span>${t('gender_m')}</span>
+                </button>
                 <select id="quick-slot-level" class="h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none">
                   ${[0,1,2,3,4].map(lv => `<option value="${lv}">${lvLabel(lv)}</option>`).join('')}
                 </select>
@@ -3408,6 +3493,28 @@
             renderPlayers();
             return;
           }
+          if (act === 'toggle-all-history') {
+            allHistoryOpen = !allHistoryOpen;
+            renderAllHistory();
+            return;
+          }
+          if (act === 'filter-all-history') {
+            allHistoryFilter = actEl.dataset.hfilter || 'all';
+            renderAllHistory();
+            return;
+          }
+          if (act === 'clear-filtered-history') {
+            if (allHistoryFilter === 'all') {
+              state.courts.forEach(x => { x.history = []; });
+            } else {
+              const target = state.courts.find(x => x.id === Number(allHistoryFilter));
+              if (target) target.history = [];
+              allHistoryFilter = 'all';
+            }
+            saveState();
+            renderAllHistory();
+            return;
+          }
           if (act === 'toggle-court-history') {
             if (expandedHistoryCourts.has(courtId)) expandedHistoryCourts.delete(courtId);
             else expandedHistoryCourts.add(courtId);
@@ -3740,10 +3847,11 @@
                   class="w-full h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none focus:ring-2 focus:ring-emerald-500"
                   placeholder="${escapeHtml(t('player_name_ph'))}" />
                 <div class="grid grid-cols-2 gap-2">
-                  <select id="quick-slot-gender" class="h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold outline-none">
-                    <option value="M">♂ ${t('gender_m')}</option>
-                    <option value="F">♀ ${t('gender_f')}</option>
-                  </select>
+                  <input type="hidden" id="quick-slot-gender" value="M" />
+                  <button type="button" id="quick-slot-gender-btn" class="h-10 px-3 rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300 text-sm font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
+                    <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="5"></circle><path d="M19 5l-5.4 5.4"></path><path d="M15 5h4v4"></path></svg>
+                    <span>${t('gender_m')}</span>
+                  </button>
                   <select id="quick-slot-level" class="h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none">
                     ${[0,1,2,3,4].map(lv => `<option value="${lv}">${lvLabel(lv)}</option>`).join('')}
                   </select>
@@ -3852,6 +3960,20 @@
       }
       bindGenderToggle('new-player-gender', 'new-player-gender-btn');
       bindGenderToggle('inline-bulk-gender', 'inline-bulk-gender-btn');
+      document.addEventListener('click', (e) => {
+        const gbtn = e.target.closest('#quick-slot-gender-btn');
+        if (!gbtn) return;
+        const inp = document.getElementById('quick-slot-gender');
+        if (!inp) return;
+        const isF = inp.value !== 'F';
+        inp.value = isF ? 'F' : 'M';
+        gbtn.innerHTML = `${isF ? SVG_FEMALE.replace('w-5 h-5', 'w-4 h-4 shrink-0') : SVG_MALE.replace('w-5 h-5', 'w-4 h-4 shrink-0')}<span>${isF ? t('gender_f') : t('gender_m')}</span>`;
+        gbtn.className = `h-10 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition active:scale-95 ${
+          isF
+            ? 'bg-pink-100 text-pink-600 dark:bg-pink-900/40 dark:text-pink-300'
+            : 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300'
+        }`;
+      });
 
       document.getElementById('next-round-btn').addEventListener('click', assignAllCourts);
       document.getElementById('start-all-timers-btn').addEventListener('click', () => {
