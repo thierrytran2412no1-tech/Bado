@@ -1121,10 +1121,13 @@
         return (typeof p.priorityGames === 'number') ? p.priorityGames : (p.games || 0);
       }
 
-      function getNewPlayerPriorityGames() {
+      function getNewPlayerPriorityGames(addingCount = 1) {
         if (state.players.length === 0) return 0;
         const minPg = Math.min(...state.players.map(p => getPriorityGames(p)));
-        return Math.max(0, minPg - 1);
+        const projectedTotal = state.players.length + Math.max(0, addingCount);
+        const ratio = projectedTotal / Math.max(1, state.courtCount || 1);
+        const priorityOffset = (ratio < 7) ? 2 : 1;
+        return minPg - priorityOffset;
       }
 
       function resizeCourtSlots(court, newFormat) {
@@ -3498,7 +3501,7 @@
           const countEl = document.getElementById('bulk-count-input');
           const defaultGender = document.getElementById('bulk-gender-select')?.value === 'F' ? 'F' : 'M';
           const requested = Math.max(0, Number(countEl?.value) || 0);
-          const initPriority = getNewPlayerPriorityGames();
+          const initPriority = getNewPlayerPriorityGames(Math.min(requested, MAX_PLAYERS - state.players.length));
           let added = 0;
           for (let i = 0; i < requested; i++) {
             if (state.players.length >= MAX_PLAYERS) {
