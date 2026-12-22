@@ -1074,13 +1074,21 @@
         return String(n).padStart(2, '0');
       }
 
+      function genderSvgHtml(gender, sizeCls = 'w-3 h-3') {
+        if (gender === 'F') {
+          return `<svg viewBox="0 0 24 24" class="${sizeCls} shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"></circle><path d="M12 14v7"></path><path d="M9 18h6"></path></svg>`;
+        }
+        return `<svg viewBox="0 0 24 24" class="${sizeCls} shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="5"></circle><path d="M19 5l-5.4 5.4"></path><path d="M15 5h4v4"></path></svg>`;
+      }
+
       function genderBadgeHtml(gender, small = true) {
         const isF = gender === 'F';
         const cls = isF
           ? 'bg-pink-100 text-pink-700 dark:bg-pink-900/50 dark:text-pink-300'
           : 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300';
-        const sizeCls = small ? 'text-[10px] w-4 h-4' : 'text-xs w-6 h-6';
-        return `<span class="${sizeCls} rounded-md font-extrabold inline-flex items-center justify-center shrink-0 ${cls}">${isF ? '♀' : '♂'}</span>`;
+        const sizeCls = small ? 'w-4 h-4' : 'w-6 h-6';
+        const iconCls = small ? 'w-3 h-3' : 'w-4 h-4';
+        return `<span class="${sizeCls} rounded-md inline-flex items-center justify-center shrink-0 ${cls}">${genderSvgHtml(gender, iconCls)}</span>`;
       }
 
       function formatFormatLabel(fmt) {
@@ -2231,11 +2239,11 @@
                   ${partner ? `<span class="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300"><span class="w-1.5 h-1.5 rounded-full ${PAIR_COLORS[pair.colorIdx % PAIR_COLORS.length]}"></span>${escapeHtml(partner.name)}</span>` : ''}
                 </div>
               </div>
-              <button data-action="toggle-gender" data-pid="${p.id}" class="w-7 h-7 rounded-lg text-xs font-extrabold shrink-0 flex items-center justify-center transition ${
+              <button data-action="toggle-gender" data-pid="${p.id}" class="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center transition active:scale-95 ${
                 p.gender === 'F'
                   ? 'bg-pink-100 text-pink-700 dark:bg-pink-900/50 dark:text-pink-300'
                   : 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300'
-              }" title="${p.gender === 'F' ? t('gender_f') : t('gender_m')}">${p.gender === 'F' ? '♀' : '♂'}</button>
+              }" title="${p.gender === 'F' ? t('gender_f') : t('gender_m')}">${genderSvgHtml(p.gender, 'w-4 h-4')}</button>
               <button data-action="cycle-level" data-pid="${p.id}" class="px-2 py-1 rounded-lg text-[11px] font-bold shrink-0 ${LEVEL_BADGE_CLASSES[p.level]}" title="${lvLabel(p.level)}">LV${p.level}</button>
               <button data-action="toggle-rest" data-pid="${p.id}" class="px-2 py-1 rounded-lg text-[10px] font-bold shrink-0 transition ${
                 p.resting
@@ -3057,10 +3065,12 @@
             </div>
             <input id="edit-p-name" type="text" maxlength="28" value="${escapeHtml(p.name)}" class="w-full h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
             <div class="grid grid-cols-3 gap-2">
-              <select id="edit-p-gender" class="h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold outline-none">
-                <option value="M" ${p.gender !== 'F' ? 'selected' : ''}>♂ ${t('gender_m')}</option>
-                <option value="F" ${p.gender === 'F' ? 'selected' : ''}>♀ ${t('gender_f')}</option>
-              </select>
+              <input type="hidden" id="edit-p-gender" value="${p.gender === 'F' ? 'F' : 'M'}" />
+              <button type="button" id="edit-p-gender-btn" class="h-10 px-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition active:scale-95 ${
+                p.gender === 'F'
+                  ? 'bg-pink-100 text-pink-600 dark:bg-pink-900/40 dark:text-pink-300'
+                  : 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300'
+              }">${genderSvgHtml(p.gender, 'w-4 h-4')}<span>${p.gender === 'F' ? t('gender_f') : t('gender_m')}</span></button>
               <select id="edit-p-level" class="h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none">
                 ${[0,1,2,3,4].map(lv => `<option value="${lv}" ${p.level === lv ? 'selected' : ''}>${lvLabel(lv)}</option>`).join('')}
               </select>
@@ -3885,9 +3895,9 @@
       bindGenderToggle('new-player-gender', 'new-player-gender-btn');
       bindGenderToggle('inline-bulk-gender', 'inline-bulk-gender-btn');
       document.addEventListener('click', (e) => {
-        const gbtn = e.target.closest('#quick-slot-gender-btn');
+        const gbtn = e.target.closest('#quick-slot-gender-btn, #edit-p-gender-btn');
         if (!gbtn) return;
-        const inp = document.getElementById('quick-slot-gender');
+        const inp = document.getElementById(gbtn.id === 'edit-p-gender-btn' ? 'edit-p-gender' : 'quick-slot-gender');
         if (!inp) return;
         const isF = inp.value !== 'F';
         inp.value = isF ? 'F' : 'M';
