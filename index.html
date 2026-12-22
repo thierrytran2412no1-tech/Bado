@@ -239,10 +239,10 @@
         </div>
         <form id="add-player-form" class="flex flex-wrap sm:flex-nowrap gap-2">
           <input id="new-player-name" type="text" maxlength="28" class="flex-1 min-w-[140px] h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 outline-none text-sm" data-i18n-placeholder="player_name_ph" placeholder="Tên thành viên..." />
-          <select id="new-player-gender" class="h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold outline-none">
-            <option value="M">♂</option>
-            <option value="F">♀</option>
-          </select>
+          <input type="hidden" id="new-player-gender" value="M" />
+          <button type="button" id="new-player-gender-btn" class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300 flex items-center justify-center shrink-0 transition active:scale-95" aria-label="Gender" title="♂">
+            <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="5"></circle><path d="M19 5l-5.4 5.4"></path><path d="M15 5h4v4"></path></svg>
+          </button>
           <select id="new-player-level" class="h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none">
             <option value="0">LV0</option>
             <option value="1">LV1</option>
@@ -262,10 +262,10 @@
                 class="w-12 h-9 text-center text-base font-extrabold bg-transparent outline-none tabular-nums" />
               <button type="button" id="inline-bulk-inc" class="w-9 h-9 rounded-lg flex items-center justify-center text-lg font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition">+</button>
             </div>
-            <select id="inline-bulk-gender" class="h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold outline-none shrink-0">
-              <option value="M">♂</option>
-              <option value="F">♀</option>
-            </select>
+            <input type="hidden" id="inline-bulk-gender" value="M" />
+            <button type="button" id="inline-bulk-gender-btn" class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300 flex items-center justify-center shrink-0 transition active:scale-95" aria-label="Gender" title="♂">
+              <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="5"></circle><path d="M19 5l-5.4 5.4"></path><path d="M15 5h4v4"></path></svg>
+            </button>
             <button type="button" id="inline-bulk-submit" class="flex-1 min-w-[110px] h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shrink-0 transition" data-i18n="bulk_import_btn">Tạo thành viên</button>
           </div>
           <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
@@ -3827,6 +3827,31 @@
           renderAll();
         }
       });
+
+      const SVG_MALE = '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="5"></circle><path d="M19 5l-5.4 5.4"></path><path d="M15 5h4v4"></path></svg>';
+      const SVG_FEMALE = '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"></circle><path d="M12 14v7"></path><path d="M9 18h6"></path></svg>';
+      function bindGenderToggle(inputId, btnId) {
+        const inp = document.getElementById(inputId);
+        const btn = document.getElementById(btnId);
+        if (!inp || !btn) return;
+        const sync = () => {
+          const isF = inp.value === 'F';
+          btn.innerHTML = isF ? SVG_FEMALE : SVG_MALE;
+          btn.title = isF ? '♀' : '♂';
+          btn.className = `w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition active:scale-95 ${
+            isF
+              ? 'bg-pink-100 text-pink-600 dark:bg-pink-900/40 dark:text-pink-300'
+              : 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300'
+          }`;
+        };
+        btn.addEventListener('click', () => {
+          inp.value = inp.value === 'F' ? 'M' : 'F';
+          sync();
+        });
+        sync();
+      }
+      bindGenderToggle('new-player-gender', 'new-player-gender-btn');
+      bindGenderToggle('inline-bulk-gender', 'inline-bulk-gender-btn');
 
       document.getElementById('next-round-btn').addEventListener('click', assignAllCourts);
       document.getElementById('start-all-timers-btn').addEventListener('click', () => {
