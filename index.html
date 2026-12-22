@@ -513,8 +513,6 @@
           history_empty: 'Chưa có lịch sử trận đấu nào',
           history_latest: 'Gần nhất',
           history_clear_all: 'Xóa tất cả',
-          history_show_all: 'Xem tất cả ({n}) ▾',
-          history_collapse: 'Thu gọn ▴',
           players_show_all: 'Xem tất cả ({n} thành viên) ▾',
           players_collapse: 'Thu gọn (5 gần nhất) ▴',
           export_history: '📋 Lịch sử trận',
@@ -678,8 +676,6 @@
           history_empty: '試合履歴はまだありません',
           history_latest: '最新',
           history_clear_all: 'すべて消去',
-          history_show_all: 'すべて表示 ({n}) ▾',
-          history_collapse: '折りたたむ ▴',
           players_show_all: 'すべて表示 ({n}名) ▾',
           players_collapse: '折りたたむ（直近5名） ▴',
           export_history: '📋 試合履歴',
@@ -843,8 +839,6 @@
           history_empty: 'No match history yet',
           history_latest: 'Latest',
           history_clear_all: 'Clear all',
-          history_show_all: 'Show all ({n}) ▾',
-          history_collapse: 'Collapse ▴',
           players_show_all: 'Show all ({n} players) ▾',
           players_collapse: 'Show latest 5 ▴',
           export_history: '📋 Match History',
@@ -992,7 +986,6 @@
       let levelFilter = 'all';
       let searchQuery = '';
       let timerInterval = null;
-      const expandedHistoryCourts = new Set();
       let showAllPlayers = false;
 
       function loadState() {
@@ -1121,6 +1114,28 @@
         court.timerAccum = 0;
         court.timerStartedAt = null;
         court.timerAlarmFired = false;
+      }
+
+      // Independent Referee tab timer helpers (default 07:00)
+      function getRefElapsedMs(rs) {
+        if (!rs) return 0;
+        if (rs.timerRunning && rs.timerStartedAt) {
+          return (rs.timerAccum || 0) + (Date.now() - rs.timerStartedAt);
+        }
+        return rs.timerAccum || 0;
+      }
+
+      function getRefDurationMs(rs) {
+        const mins = (rs && typeof rs.timerDurationMin === 'number' && rs.timerDurationMin >= 1) ? rs.timerDurationMin : 7;
+        return mins * 60000;
+      }
+
+      function getRefRemainingMs(rs) {
+        return Math.max(0, getRefDurationMs(rs) - getRefElapsedMs(rs));
+      }
+
+      function isRefTimeUp(rs) {
+        return rs && getRefElapsedMs(rs) >= getRefDurationMs(rs) && getRefDurationMs(rs) > 0;
       }
 
       function getPlayer(id) {
@@ -1514,6 +1529,8 @@
           c.timerRunning = false;
           c.timerAccum = 0;
           c.timerStartedAt = null;
+          c.timerAlarmFired = false;
+          c.refState = null;
         });
 
         const assignedIds = new Set();
@@ -2227,6 +2244,7 @@
             </div>
           `;
         }).join('');
+        if (window.lucide) lucide.createIcons();
       }
 
       function renderGroups() {
@@ -2405,7 +2423,7 @@
       function openTimerSettingsModal(courtId) {
         const court = state.courts.find(c => c.id === courtId);
         if (!court) return;
-        const curMin = court.timerDurationMin || 7;
+        const curMin = (activeRefereeCourtId === courtId && court.refState) ? (court.refState.timerDurationMin || 7) : (court.timerDurationMin || 7);
         openModal(`
           <div class="space-y-4">
             <div class="flex items-center justify-between">
@@ -2468,10 +2486,19 @@
             intervalShown: false,
             matchOver: false,
             winner: null,
+            timerRunning: false,
+            timerAccum: 0,
+            timerStartedAt: null,
+            timerDurationMin: 7,
+            timerAlarmFired: false,
           };
         }
         if (!Array.isArray(court.refState.posA)) court.refState.posA = initPos.posA;
         if (!Array.isArray(court.refState.posB)) court.refState.posB = initPos.posB;
+        if (typeof court.refState.timerRunning !== 'boolean') court.refState.timerRunning = false;
+        if (typeof court.refState.timerAccum !== 'number') court.refState.timerAccum = 0;
+        if (typeof court.refState.timerDurationMin !== 'number' || court.refState.timerDurationMin < 1) court.refState.timerDurationMin = 7;
+        if (typeof court.refState.timerAlarmFired !== 'boolean') court.refState.timerAlarmFired = false;
         return court.refState;
       }
 
@@ -2564,10 +2591,10 @@
         }
         rs.serving = side;
 
-        // Start countdown timer only when a team actually scores
-        if (!court.timerRunning && !isCourtTimeUp(court)) {
-          court.timerRunning = true;
-          court.timerStartedAt = Date.now();
+        // Start Referee's own countdown timer only when a team actually scores (independent from Court tab timer)
+        if (!rs.timerRunning && !isRefTimeUp(rs)) {
+          rs.timerRunning = true;
+          rs.timerStartedAt = Date.now();
         }
 
         const serviceOver = (side !== prevServing);
@@ -2585,9 +2612,9 @@
           if (rs.setsA >= setsNeeded || rs.setsB >= setsNeeded) {
             rs.matchOver = true;
             rs.winner = setWinner;
-            court.timerAccum += court.timerRunning ? (Date.now() - (court.timerStartedAt || Date.now())) : 0;
-            court.timerRunning = false;
-            court.timerStartedAt = null;
+            rs.timerAccum += rs.timerRunning ? (Date.now() - (rs.timerStartedAt || Date.now())) : 0;
+            rs.timerRunning = false;
+            rs.timerStartedAt = null;
             playRefBeep(880, 0.25, 'triangle');
             announceScore(srvScore, rcvScore, serviceOver, 'match_won');
             showToast(t('ref_match_won', { team: setWinner === 'A' ? t('team_a') : t('team_b') }));
@@ -2712,8 +2739,8 @@
         const rs = ensureRefState(court);
         const { teamA, teamB } = getCourtTeamsText(court);
         const badge = getPointBadge(rs);
-        const refRemMs = getCourtRemainingMs(court);
-        const refTimeUp = isCourtTimeUp(court);
+        const refRemMs = getRefRemainingMs(rs);
+        const refTimeUp = isRefTimeUp(rs);
         const elapsed = formatTimer(refRemMs);
         const { serverName, receiverName, boxLabel } = getServerAndReceiver(court, rs);
 
@@ -2821,11 +2848,11 @@
               <button data-ref-act="timer" id="ref-timer-wrap" class="h-9 px-2.5 rounded-xl text-xs font-bold tabular-nums flex items-center gap-1 ${
                 refTimeUp
                   ? 'bg-rose-600 text-white animate-pulse'
-                  : (court.timerRunning
+                  : (rs.timerRunning
                       ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'
                       : 'bg-slate-100 text-slate-500 dark:bg-slate-800')
               }">
-                <span class="w-1.5 h-1.5 rounded-full ${refTimeUp ? 'bg-white' : (court.timerRunning ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400')}"></span>
+                <span class="w-1.5 h-1.5 rounded-full ${refTimeUp ? 'bg-white' : (rs.timerRunning ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400')}"></span>
                 <span id="ref-timer-display">${elapsed}</span>
               </button>
               <button data-ref-act="timer-settings" class="h-9 w-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs flex items-center justify-center" title="${t('timer_setting_title', { n: court.id })}">⏱</button>
@@ -3003,76 +3030,6 @@
 
       function generateAutoName(num) {
         return String(num).padStart(2, '0');
-      }
-
-      function updateBulkPreview() {
-        const previewEl = document.getElementById('bulk-preview');
-        const countEl = document.getElementById('bulk-count-input');
-        if (!previewEl || !countEl) return;
-        const maxCanAdd = Math.max(0, MAX_PLAYERS - state.players.length);
-        const count = Math.min(maxCanAdd, Math.max(0, Number(countEl.value) || 0));
-        if (count === 0) {
-          previewEl.textContent = '-';
-          return;
-        }
-        const startNum = state.nextPlayerNum;
-        const names = [];
-        for (let i = 0; i < Math.min(count, 10); i++) {
-          names.push(generateAutoName(startNum + i));
-        }
-        if (count > 10) {
-          names.push('...', generateAutoName(startNum + count - 1));
-        }
-        previewEl.textContent = names.join(', ');
-      }
-
-      function openBulkModal() {
-        const remaining = Math.max(0, MAX_PLAYERS - state.players.length);
-        const defaultCount = Math.min(remaining, 8);
-        openModal(`
-          <div class="space-y-4">
-            <div class="flex items-center justify-between">
-              <h3 class="text-base font-bold">${t('bulk_title')}</h3>
-              <button data-close-modal class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">✕</button>
-            </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400">${t('bulk_desc')}</p>
-
-            <div class="space-y-2">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-semibold text-slate-600 dark:text-slate-300">${t('bulk_count_label')}</span>
-                <span class="text-slate-400 tabular-nums">${state.players.length} / ${MAX_PLAYERS}</span>
-              </div>
-              <input id="bulk-count-input" type="number" min="1" max="${remaining || 1}" inputmode="numeric" value="${defaultCount}"
-                class="w-full h-12 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl font-extrabold text-center outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums" />
-              <div class="flex flex-wrap gap-1.5">
-                ${[4, 8, 12, 16, 20, 30].map(n => `
-                  <button type="button" data-bulk-preset="${n}" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-xs font-bold tabular-nums transition">+${n}</button>
-                `).join('')}
-              </div>
-            </div>
-
-            <div class="flex items-center justify-between gap-2 text-xs">
-              <span class="font-semibold text-slate-500">${t('bulk_gender_label')}</span>
-              <select id="bulk-gender-select" class="h-9 px-3 rounded-lg bg-slate-100 dark:bg-slate-800 font-bold outline-none">
-                <option value="M">♂ ${t('gender_m')}</option>
-                <option value="F">♀ ${t('gender_f')}</option>
-              </select>
-            </div>
-
-            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs">
-              <span class="font-semibold text-slate-500">${t('bulk_preview_label')} </span>
-              <span id="bulk-preview" class="font-bold text-emerald-700 dark:text-emerald-400"></span>
-            </div>
-
-            <div class="flex justify-end gap-2">
-              <button data-close-modal class="h-10 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">${t('cancel')}</button>
-              <button id="bulk-submit-btn" class="h-10 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">${t('bulk_import_btn')}</button>
-            </div>
-          </div>
-        `);
-        const countInput = document.getElementById('bulk-count-input');
-        if (countInput) countInput.addEventListener('input', updateBulkPreview);
-        updateBulkPreview();
       }
 
       function openEditPlayerModal(pid) {
@@ -3316,11 +3273,11 @@
           }
           if (act === 'timer-settings') return openTimerSettingsModal(c.id);
           if (act === 'timer') {
-            if (c.timerRunning) {
-              c.timerAccum += Date.now() - (c.timerStartedAt || Date.now());
-              c.timerRunning = false; c.timerStartedAt = null;
+            if (rs.timerRunning) {
+              rs.timerAccum += Date.now() - (rs.timerStartedAt || Date.now());
+              rs.timerRunning = false; rs.timerStartedAt = null;
             } else {
-              c.timerRunning = true; c.timerStartedAt = Date.now();
+              rs.timerRunning = true; rs.timerStartedAt = Date.now();
             }
             saveState(); renderReferee(); return;
           }
@@ -3515,22 +3472,6 @@
             renderAllHistory();
             return;
           }
-          if (act === 'toggle-court-history') {
-            if (expandedHistoryCourts.has(courtId)) expandedHistoryCourts.delete(courtId);
-            else expandedHistoryCourts.add(courtId);
-            renderCourts();
-            return;
-          }
-          if (act === 'clear-court-history') {
-            const c = state.courts.find(x => x.id === courtId);
-            if (c) {
-              c.history = [];
-              expandedHistoryCourts.delete(courtId);
-              saveState();
-              renderCourts();
-            }
-            return;
-          }
         }
 
         // Modal actions
@@ -3669,10 +3610,17 @@
             const c = state.courts.find(x => x.id === courtId);
             const mins = Math.min(99, Math.max(1, Number(document.getElementById('timer-min-input')?.value) || 7));
             if (c) {
-              c.timerDurationMin = mins;
-              c.timerDurationSec = 0;
-              c.timerAlarmFired = false;
-              if (!c.timerRunning) c.timerAccum = 0;
+              if (activeRefereeCourtId === courtId) {
+                const rs = ensureRefState(c);
+                rs.timerDurationMin = mins;
+                rs.timerAlarmFired = false;
+                if (!rs.timerRunning) rs.timerAccum = 0;
+              } else {
+                c.timerDurationMin = mins;
+                c.timerDurationSec = 0;
+                c.timerAlarmFired = false;
+                if (!c.timerRunning) c.timerAccum = 0;
+              }
             }
             saveState(); closeModal(); renderAll();
             if (activeRefereeCourtId === courtId) renderReferee();
@@ -3718,50 +3666,6 @@
           return;
         }
 
-        // Bulk preset buttons
-        const presetBtn = target.closest('[data-bulk-preset]');
-        if (presetBtn) {
-          const countEl = document.getElementById('bulk-count-input');
-          if (countEl) {
-            const maxCanAdd = Math.max(0, MAX_PLAYERS - state.players.length);
-            countEl.value = Math.min(maxCanAdd, Number(presetBtn.dataset.bulkPreset) || 0);
-            updateBulkPreview();
-          }
-          return;
-        }
-
-        // Static buttons inside modals
-        if (target.id === 'bulk-submit-btn') {
-          const countEl = document.getElementById('bulk-count-input');
-          const defaultGender = document.getElementById('bulk-gender-select')?.value === 'F' ? 'F' : 'M';
-          const requested = Math.max(0, Number(countEl?.value) || 0);
-          const initBoost = getNewPlayerBoost(Math.min(requested, MAX_PLAYERS - state.players.length));
-          let added = 0;
-          for (let i = 0; i < requested; i++) {
-            if (state.players.length >= MAX_PLAYERS) {
-              showToast(t('toast_max_players'), 'error');
-              break;
-            }
-            const num = state.nextPlayerNum++;
-            const name = generateAutoName(num);
-            state.players.push({
-              id: 'p_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
-              num,
-              name,
-              level: 0,
-              gender: defaultGender,
-              games: 0,
-              priorityGames: 0,
-              newcomerBoost: initBoost,
-              waitSeq: state.seqCounter++,
-              resting: false,
-            });
-            added++;
-          }
-          saveState(); closeModal(); renderAll();
-          if (added > 0) showToast(t('toast_bulk_added', { n: added }));
-          return;
-        }
         if (target.closest('#copy-lineup-btn')) return copyText(buildExportText());
         if (target.closest('#native-share-btn')) {
           navigator.share({ title: t('app_title'), text: buildExportText() }).catch(() => {});
@@ -3979,6 +3883,7 @@
       document.getElementById('start-all-timers-btn').addEventListener('click', () => {
         const now = Date.now();
         state.courts.forEach(c => {
+          if (c.timerRunning) return;
           c.timerDurationMin = 7;
           c.timerDurationSec = 15;
           c.timerAccum = 0;
@@ -4097,29 +4002,44 @@
         let changed = false;
         for (let i = 0; i < state.courtCount; i++) {
           const c = state.courts[i];
-          if (!c.timerRunning) continue;
-          const remMs = getCourtRemainingMs(c);
-          const txt = formatTimer(remMs);
-          const el = document.querySelector(`[data-timer-court="${c.id}"]`);
-          if (el) el.textContent = txt;
-          if (activeRefereeCourtId === c.id) {
-            const refEl = document.getElementById('ref-timer-display');
-            if (refEl) refEl.textContent = txt;
-          }
-          if (remMs <= 0 && !c.timerAlarmFired) {
-            c.timerAlarmFired = true;
-            c.timerAccum = getCourtDurationMs(c);
-            c.timerRunning = false;
-            c.timerStartedAt = null;
-            changed = true;
-            playAlarmSound();
-            showToast(t('timer_times_up', { n: c.id }), 'error');
-            const wrap = document.querySelector(`[data-timer-wrap="${c.id}"]`);
-            if (wrap) {
-              wrap.className = 'px-2 py-1 rounded-lg text-[11px] font-bold tabular-nums flex items-center gap-1 transition bg-rose-600 text-white animate-pulse';
+          // 1) Court tab timer
+          if (c.timerRunning) {
+            const remMs = getCourtRemainingMs(c);
+            const txt = formatTimer(remMs);
+            const el = document.querySelector(`[data-timer-court="${c.id}"]`);
+            if (el) el.textContent = txt;
+            if (remMs <= 0 && !c.timerAlarmFired) {
+              c.timerAlarmFired = true;
+              c.timerAccum = getCourtDurationMs(c);
+              c.timerRunning = false;
+              c.timerStartedAt = null;
+              changed = true;
+              playAlarmSound();
+              showToast(t('timer_times_up', { n: c.id }), 'error');
+              const wrap = document.querySelector(`[data-timer-wrap="${c.id}"]`);
+              if (wrap) {
+                wrap.className = 'px-2 py-1 rounded-lg text-[11px] font-bold tabular-nums flex items-center gap-1 transition bg-rose-600 text-white animate-pulse';
+              }
             }
+          }
+          // 2) Independent Referee tab timer
+          const rs = c.refState;
+          if (rs && rs.timerRunning) {
+            const refRemMs = getRefRemainingMs(rs);
+            const refTxt = formatTimer(refRemMs);
             if (activeRefereeCourtId === c.id) {
-              renderReferee();
+              const refEl = document.getElementById('ref-timer-display');
+              if (refEl) refEl.textContent = refTxt;
+            }
+            if (refRemMs <= 0 && !rs.timerAlarmFired) {
+              rs.timerAlarmFired = true;
+              rs.timerAccum = getRefDurationMs(rs);
+              rs.timerRunning = false;
+              rs.timerStartedAt = null;
+              changed = true;
+              playAlarmSound();
+              showToast(t('timer_times_up', { n: c.id }), 'error');
+              if (activeRefereeCourtId === c.id) renderReferee();
             }
           }
         }
