@@ -2800,10 +2800,10 @@
             const cornerAlignCls = isLeftOnScreen ? 'items-end text-right' : 'items-start text-left';
             const vertCls = isTopBox ? 'justify-start pt-8 sm:pt-3' : 'justify-end pb-2.5 sm:pb-3.5';
             const nameCls = isThisServer
-              ? 'text-sm sm:text-lg font-black text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.5)]'
+              ? 'text-[28px] sm:text-4xl font-black text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)]'
               : (isThisReceiver
-                  ? 'text-sm sm:text-lg font-extrabold text-white/95 drop-shadow-[0_2px_6px_rgba(0,0,0,0.4)]'
-                  : 'text-xs sm:text-base font-bold text-white/75');
+                  ? 'text-[28px] sm:text-4xl font-extrabold text-white/95 drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]'
+                  : 'text-2xl sm:text-[32px] font-bold text-white/75');
 
             return `
               <div class="relative flex-1 flex flex-col ${vertCls} ${cornerAlignCls} px-2.5 sm:px-4 transition ${isThisServer ? 'bg-white/15' : (isThisReceiver ? 'bg-white/5' : '')}">
@@ -2872,21 +2872,23 @@
             </div>
           </div>
 
-          <!-- Rules & Status Strip -->
-          <div class="px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-slate-100/80 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 shrink-0">
-            <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-extrabold">
-              <button data-ref-act="toggle-bo" class="h-10 px-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm active:scale-95 transition">BO${rs.bestOf}</button>
-              <button data-ref-act="toggle-pts" class="h-10 px-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm active:scale-95 transition">${rs.targetPts} pts</button>
-              <button data-ref-act="toggle-serve" class="h-10 px-3.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm active:scale-95 transition">🏸 ${rs.serving === 'A' ? t('team_a') : t('team_b')}</button>
+          <!-- Rules & Status Strip (locked to 1 single row on all screens) -->
+          <div class="px-2 sm:px-5 py-2 bg-slate-100/80 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 shrink-0 space-y-1.5">
+            <div class="flex flex-nowrap items-center gap-1 sm:gap-2 w-full text-[11px] sm:text-sm font-extrabold overflow-x-auto no-scrollbar">
+              <button data-ref-act="toggle-bo" class="flex-1 min-w-0 h-10 px-1.5 sm:px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm whitespace-nowrap active:scale-95 transition">BO${rs.bestOf}</button>
+              <button data-ref-act="toggle-pts" class="flex-1 min-w-0 h-10 px-1.5 sm:px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm whitespace-nowrap active:scale-95 transition">${rs.targetPts} pts</button>
+              <button data-ref-act="toggle-serve" class="flex-1 min-w-0 h-10 px-1.5 sm:px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm whitespace-nowrap truncate active:scale-95 transition">🏸 ${rs.serving === 'A' ? t('team_a') : t('team_b')}</button>
               ${court.format !== 'singles' ? `
-                <button data-ref-act="flip-a" class="h-10 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm active:scale-95 transition">${t('ref_swap_pos_a')}</button>
-                <button data-ref-act="flip-b" class="h-10 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm active:scale-95 transition">${t('ref_swap_pos_b')}</button>
+                <button data-ref-act="flip-a" class="flex-1 min-w-0 h-10 px-1.5 sm:px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm whitespace-nowrap truncate active:scale-95 transition">${t('ref_swap_pos_a')}</button>
+                <button data-ref-act="flip-b" class="flex-1 min-w-0 h-10 px-1.5 sm:px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm whitespace-nowrap truncate active:scale-95 transition">${t('ref_swap_pos_b')}</button>
               ` : ''}
             </div>
-            <div class="flex items-center gap-1.5">
-              ${rs.completedSets.map((s, idx) => `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 tabular-nums">${t('ref_set_label')} ${idx + 1}: ${s.a}-${s.b}</span>`).join('')}
-              ${badge ? `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${badge.cls}">${badge.text}</span>` : ''}
-            </div>
+            ${(rs.completedSets.length > 0 || badge) ? `
+              <div class="flex items-center justify-center gap-1.5 flex-wrap">
+                ${rs.completedSets.map((s, idx) => `<span class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 tabular-nums">${t('ref_set_label')} ${idx + 1}: ${s.a}-${s.b}</span>`).join('')}
+                ${badge ? `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${badge.cls}">${badge.text}</span>` : ''}
+              </div>
+            ` : ''}
           </div>
 
           <!-- Scoreboard Panels (Overhead Court: Left | Net | Right on ALL screens including phone) -->
