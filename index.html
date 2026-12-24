@@ -63,6 +63,8 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .safe-pb { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+    html, body { touch-action: manipulation; }
+    .swipe-row-track { touch-action: pan-y; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
@@ -135,7 +137,7 @@
             <span class="text-xs font-semibold text-slate-500 dark:text-slate-400" data-i18n="court_count_label">Số sân</span>
             <div class="flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl p-0.5">
               <button id="court-dec" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition font-bold">−</button>
-              <span id="court-count-val" class="w-7 text-center text-sm font-bold tabular-nums">4</span>
+              <span id="court-count-val" class="w-7 text-center text-sm font-bold tabular-nums">2</span>
               <button id="court-inc" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition font-bold">+</button>
             </div>
           </div>
@@ -240,23 +242,8 @@
           <h2 class="text-sm font-bold" data-i18n="add_player_title">Thêm thành viên</h2>
           <span id="player-capacity-badge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">0 / 99</span>
         </div>
-        <form id="add-player-form" class="flex flex-wrap sm:flex-nowrap gap-2">
-          <input id="new-player-name" type="text" maxlength="28" class="flex-1 min-w-[140px] h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 outline-none text-sm" data-i18n-placeholder="player_name_ph" placeholder="Tên thành viên..." />
-          <input type="hidden" id="new-player-gender" value="M" />
-          <button type="button" id="new-player-gender-btn" class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300 flex items-center justify-center shrink-0 transition active:scale-95" aria-label="Gender" title="♂">
-            <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="5"></circle><path d="M19 5l-5.4 5.4"></path><path d="M15 5h4v4"></path></svg>
-          </button>
-          <select id="new-player-level" class="h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none">
-            <option value="0">LV0</option>
-            <option value="1">LV1</option>
-            <option value="2">LV2</option>
-            <option value="3">LV3</option>
-            <option value="4">LV4</option>
-          </select>
-          <button type="submit" class="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shrink-0 transition" data-i18n="add_btn">Thêm</button>
-        </form>
-        <!-- Inline Bulk Add by Count (Default 6 with - / + buttons) -->
-        <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2">
+        <!-- Inline Bulk Add by Count (Top position, default 6 with - / + buttons) -->
+        <div class="space-y-2">
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0" data-i18n="bulk_paste_btn">Nhập nhiều (LV0)</span>
             <div class="flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl p-0.5 shrink-0">
@@ -276,6 +263,22 @@
             <span id="inline-bulk-preview" class="font-bold text-emerald-700 dark:text-emerald-400 ml-1"></span>
           </div>
         </div>
+        <!-- Single Add Player Form (Below Bulk Add) -->
+        <form id="add-player-form" class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap sm:flex-nowrap gap-2">
+          <input id="new-player-name" type="text" maxlength="28" class="flex-1 min-w-[140px] h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 outline-none text-sm" data-i18n-placeholder="player_name_ph" placeholder="Tên thành viên..." />
+          <input type="hidden" id="new-player-gender" value="M" />
+          <button type="button" id="new-player-gender-btn" class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300 flex items-center justify-center shrink-0 transition active:scale-95" aria-label="Gender" title="♂">
+            <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="5"></circle><path d="M19 5l-5.4 5.4"></path><path d="M15 5h4v4"></path></svg>
+          </button>
+          <select id="new-player-level" class="h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none">
+            <option value="0">LV0</option>
+            <option value="1">LV1</option>
+            <option value="2">LV2</option>
+            <option value="3">LV3</option>
+            <option value="4">LV4</option>
+          </select>
+          <button type="submit" class="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shrink-0 transition" data-i18n="add_btn">Thêm</button>
+        </form>
 
         <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
           <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -369,7 +372,7 @@
 
   <!-- Modal Backdrop & Container -->
   <div id="modal-root" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-0 sm:p-4">
-    <div id="modal-panel" class="w-full sm:max-w-lg max-h-[88vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5"></div>
+    <div id="modal-panel" class="w-full max-w-full sm:max-w-lg max-h-[88vh] overflow-y-auto overflow-x-hidden bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5"></div>
   </div>
 
   <!-- Referee / Umpire Full-Screen Overlay -->
@@ -514,7 +517,7 @@
           history_latest: 'Gần nhất',
           history_clear_all: 'Xóa tất cả',
           players_show_all: 'Xem tất cả ({n} thành viên) ▾',
-          players_collapse: 'Thu gọn (5 gần nhất) ▴',
+          players_collapse: 'Thu gọn (4 gần nhất) ▴',
           export_history: '📋 Lịch sử trận',
           referee_btn: 'Trọng tài',
           ref_title: 'Trọng tài — Sân {n}',
@@ -680,7 +683,7 @@
           history_latest: '最新',
           history_clear_all: 'すべて消去',
           players_show_all: 'すべて表示 ({n}名) ▾',
-          players_collapse: '折りたたむ（直近5名） ▴',
+          players_collapse: '折りたたむ（直近4名） ▴',
           export_history: '📋 試合履歴',
           referee_btn: '審判',
           ref_title: '審判 — コート {n}',
@@ -846,7 +849,7 @@
           history_latest: 'Latest',
           history_clear_all: 'Clear all',
           players_show_all: 'Show all ({n} players) ▾',
-          players_collapse: 'Show latest 5 ▴',
+          players_collapse: 'Show latest 4 ▴',
           export_history: '📋 Match History',
           referee_btn: 'Umpire',
           ref_title: 'Umpire — Court {n}',
@@ -917,7 +920,7 @@
         return {
           lang: 'vi',
           theme: 'light',
-          courtCount: 4,
+          courtCount: 2,
           defaultTimerMin: 7,
           defaultTimerSec: 15,
           mode: 'free',
@@ -982,7 +985,7 @@
         return {
           lang: 'vi',
           theme: 'light',
-          courtCount: 4,
+          courtCount: 2,
           mode: 'free', // 'free' | 'same_level' | 'balanced' | 'mixed'
           mixedSubMode: 'same_level', // 'free' | 'same_level' | 'balanced'
           round: 0,
@@ -2211,13 +2214,13 @@
         }
 
         const isFiltering = (levelFilter !== 'all') || (q.length > 0);
-        const shouldCollapse = !isFiltering && !showAllPlayers && filtered.length > 5;
+        const shouldCollapse = !isFiltering && !showAllPlayers && filtered.length > 4;
         const visiblePlayers = shouldCollapse
-          ? [...filtered].sort((a, b) => b.num - a.num).slice(0, 5)
+          ? [...filtered].sort((a, b) => b.num - a.num).slice(0, 4)
           : filtered;
 
         if (expandWrap) {
-          if (!isFiltering && filtered.length > 5) {
+          if (!isFiltering && filtered.length > 4) {
             expandWrap.classList.remove('hidden');
             expandWrap.innerHTML = `
               <button data-action="toggle-show-all-players"
@@ -2236,7 +2239,12 @@
           const partner = pair ? getPlayer(pair.a === p.id ? pair.b : pair.a) : null;
           const isPlaying = onCourt.has(p.id);
           return `
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 flex items-center gap-2.5 shadow-sm ${p.resting ? 'opacity-65' : ''}">
+            <div class="relative overflow-hidden rounded-xl shadow-sm">
+              <button type="button" data-action="quick-delete-player" data-pid="${p.id}"
+                class="absolute inset-y-0 right-0 w-[68px] bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center justify-center transition">
+                ${t('delete_btn')}
+              </button>
+              <div class="swipe-row-track relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 flex items-center gap-2.5 transition-transform duration-150 ${p.resting ? 'opacity-65' : ''}">
               <span class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-extrabold flex items-center justify-center shrink-0 tabular-nums">#${formatNum(p.num)}</span>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-1.5">
@@ -2262,6 +2270,7 @@
               <button data-action="edit-player" data-pid="${p.id}" class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center shrink-0">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
               </button>
+              </div>
             </div>
           `;
         }).join('');
@@ -3059,17 +3068,20 @@
               <button data-close-modal class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">✕</button>
             </div>
             <input id="edit-p-name" type="text" maxlength="28" value="${escapeHtml(p.name)}" class="w-full h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 w-full">
               <input type="hidden" id="edit-p-gender" value="${p.gender === 'F' ? 'F' : 'M'}" />
-              <button type="button" id="edit-p-gender-btn" class="h-10 px-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition active:scale-95 ${
+              <button type="button" id="edit-p-gender-btn" class="w-full min-w-0 h-10 px-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition active:scale-95 ${
                 p.gender === 'F'
                   ? 'bg-pink-100 text-pink-600 dark:bg-pink-900/40 dark:text-pink-300'
                   : 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300'
-              }">${genderSvgHtml(p.gender, 'w-4 h-4')}<span>${p.gender === 'F' ? t('gender_f') : t('gender_m')}</span></button>
-              <select id="edit-p-level" class="h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none">
+              }">${genderSvgHtml(p.gender, 'w-4 h-4')}<span class="truncate">${p.gender === 'F' ? t('gender_f') : t('gender_m')}</span></button>
+              <select id="edit-p-level" class="w-full min-w-0 h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none">
                 ${[0,1,2,3,4].map(lv => `<option value="${lv}" ${p.level === lv ? 'selected' : ''}>${lvLabel(lv)}</option>`).join('')}
               </select>
-              <input id="edit-p-games" type="number" min="0" value="${p.games}" class="h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none" />
+              <div class="col-span-2 sm:col-span-1 flex items-center gap-2 min-w-0">
+                <label for="edit-p-games" class="text-xs font-semibold text-slate-500 shrink-0 sm:hidden">${t('games_short')}:</label>
+                <input id="edit-p-games" type="number" min="0" inputmode="numeric" value="${p.games}" class="w-full min-w-0 h-10 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold outline-none tabular-nums" />
+              </div>
             </div>
             <div class="flex items-center justify-between pt-2">
               <button data-modal-act="delete-player" data-pid="${p.id}" class="h-10 px-4 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 text-sm font-bold">${t('delete_btn')}</button>
@@ -3442,6 +3454,17 @@
               saveState();
               renderAll();
             }
+            return;
+          }
+          if (act === 'quick-delete-player') {
+            state.players = state.players.filter(x => x.id !== pid);
+            state.pairs = state.pairs.filter(pr => pr.a !== pid && pr.b !== pid);
+            state.courts.forEach(c => {
+              c.slots = c.slots.map(id => id === pid ? null : id);
+              c.fixedGroup = (c.fixedGroup || []).filter(id => id !== pid);
+            });
+            saveState();
+            renderAll();
             return;
           }
           if (act === 'edit-player') return openEditPlayerModal(pid);
@@ -4043,6 +4066,57 @@
         }
         if (changed) saveState();
       }, 1000);
+
+      // Double-tap ONLY resets zoom back to fit screen when already pinched/zoomed in (never zooms in)
+      let __lastTapTs = 0;
+      document.addEventListener('touchend', (e) => {
+        if (e.touches && e.touches.length > 0) return;
+        const now = Date.now();
+        const dt = now - __lastTapTs;
+        __lastTapTs = now;
+        if (dt > 0 && dt < 280) {
+          const scale = (window.visualViewport && window.visualViewport.scale) ? window.visualViewport.scale : 1;
+          if (scale > 1.05) {
+            const vp = document.querySelector('meta[name="viewport"]');
+            if (vp) {
+              vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes');
+              setTimeout(() => {
+                vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes');
+              }, 120);
+            }
+            try { window.scrollTo({ left: 0, behavior: 'smooth' }); } catch (_) {}
+          }
+        }
+      }, { passive: true });
+
+      // Swipe left on member row to reveal Delete button
+      let __swipeStartX = 0, __swipeStartY = 0, __swipeRow = null;
+      document.addEventListener('touchstart', (e) => {
+        const track = e.target.closest('.swipe-row-track');
+        if (!track) return;
+        const t0 = e.touches[0];
+        __swipeStartX = t0.clientX;
+        __swipeStartY = t0.clientY;
+        __swipeRow = track;
+      }, { passive: true });
+
+      document.addEventListener('touchend', (e) => {
+        if (!__swipeRow) return;
+        const t0 = e.changedTouches[0];
+        const dx = t0.clientX - __swipeStartX;
+        const dy = t0.clientY - __swipeStartY;
+        const row = __swipeRow;
+        __swipeRow = null;
+        if (Math.abs(dx) < 28 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+        if (dx < -32) {
+          document.querySelectorAll('.swipe-row-track').forEach(el => {
+            if (el !== row) el.style.transform = 'translateX(0px)';
+          });
+          row.style.transform = 'translateX(-68px)';
+        } else if (dx > 24) {
+          row.style.transform = 'translateX(0px)';
+        }
+      }, { passive: true });
 
       // Initial render
       renderAll();
